@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Beat Shooter v6</title>
+<title>Beat Shooter v6.1</title>
 <style>
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #04060f; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; touch-action: none; color: #fff; }
@@ -34,17 +34,19 @@
   .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
   .mini-title { font-size: 16px; font-weight: 900; font-style: italic; background: linear-gradient(90deg, #00e5ff, #ffd54f); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
   .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
-  .tab { padding: 8px; border-radius: 9px; border: 1px solid rgba(138,180,232,0.28); background: rgba(15,24,48,0.7); color: #9fb8d9; font-size: 11px; font-weight: 800; cursor: pointer; }
+  .tab { padding: 8px 4px; border-radius: 9px; border: 1px solid rgba(138,180,232,0.28); background: rgba(15,24,48,0.7); color: #9fb8d9; font-size: 11px; font-weight: 800; cursor: pointer; }
   .tab.active { border-color: #00e5ff; color: #fff; background: rgba(0,229,255,0.16); }
-  .elimination-box { padding: 9px 11px; border-radius: 10px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,213,79,0.35); font-size: 11px; color: #fde68a; margin-bottom: 10px; line-height: 1.45; }
+  .tab:disabled { opacity: 0.35; cursor: not-allowed; }
+  .stage-banner { padding: 9px 11px; border-radius: 10px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,213,79,0.45); font-size: 11px; color: #fde68a; margin-bottom: 10px; line-height: 1.45; }
+  .stage-banner strong { color: #ff2a85; font-size: 12px; display: block; margin-bottom: 2px; }
   .cards { display: flex; flex-direction: column; gap: 7px; margin-bottom: 12px; }
   .card { display: flex; justify-content: space-between; align-items: center; padding: 12px; border-radius: 12px; border: 1px solid rgba(138,180,232,0.32); background: rgba(15,24,48,0.88); color: #fff; cursor: pointer; text-align: left; }
   .card.used { opacity: 0.35; text-decoration: line-through; cursor: not-allowed; }
   .card.locked { opacity: 0.42; cursor: not-allowed; }
-  .card.remix { border-color: rgba(255,42,133,0.65); background: rgba(45,14,36,0.88); }
-  .card.extra { border-color: rgba(255,213,79,0.85); background: rgba(52,32,12,0.88); }
+  .card.remix { border-color: rgba(255,42,133,0.75); background: rgba(48,14,36,0.92); }
+  .card.extra { border-color: rgba(255,213,79,0.85); background: rgba(52,32,12,0.92); }
   .card-title { font-size: 14px; font-weight: 900; }
-  .card-sub { font-size: 10px; color: #9fb8d9; }
+  .card-sub { font-size: 10px; color: #9fb8d9; margin-top: 2px; }
   .row-actions { display: flex; gap: 8px; margin-top: auto; }
   .btn-sub { padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.24); background: transparent; color: #cbd5e1; font-size: 12px; font-weight: 700; cursor: pointer; }
   .btn-launch { flex: 1; padding: 13px; border: none; border-radius: 12px; background: linear-gradient(135deg, #00e5ff, #0077ff); color: #050814; font-weight: 900; font-size: 14px; cursor: pointer; }
@@ -65,7 +67,7 @@
     <div class="hp-bg"><div id="enemyHpBar"></div></div>
     <div class="bar-row"><span>ARMOR HP</span><span id="playerHpText">100 / 100</span></div>
     <div class="hp-bg"><div id="playerHpBar"></div></div>
-    <div class="sub-hud"><span id="phaseText">SORTIE 1/3</span><span id="judgeBanner">READY</span></div>
+    <div class="sub-hud"><span id="phaseText">STAGE 1</span><span id="judgeBanner">READY</span></div>
   </div>
 
   <!-- TITLE SCREEN -->
@@ -89,14 +91,14 @@
       <button class="btn-sub" id="backTitleBtn">TITLE</button>
     </div>
     <div class="tabs">
-      <button class="tab active" data-tab="std">通常 (3)</button>
-      <button class="tab" data-tab="boss">BOSS</button>
-      <button class="tab" data-tab="extra">EXTRA</button>
+      <button class="tab active" data-tab="normal">NORMAL</button>
+      <button class="tab" data-tab="musketeers">三銃士</button>
+      <button class="tab" data-tab="free">FREE PLAY</button>
     </div>
-    <div class="elimination-box" id="elimInfo">消去法モード：1曲目・2曲目を選ぶと、残り1曲が自動的にボス化（Remix）します。</div>
+    <div class="stage-banner" id="modeBanner"></div>
     <div class="cards" id="cardList"></div>
     <div class="row-actions">
-      <button class="btn-sub" id="resetElimBtn">枠リセット</button>
+      <button class="btn-sub" id="resetRunBtn">進行リセット</button>
       <button class="btn-launch" id="startSortieBtn" disabled>曲を選択</button>
     </div>
   </section>
@@ -114,16 +116,49 @@
 
 <script>
 (() => {
-  const SAVE_KEY = 'beat_shooter_v6_save';
+  const SAVE_KEY = 'beat_shooter_v61_save';
+  // Enhanced musical scale / melody & bass patterns per stage
   const STAGES = {
-    blitz:          { id: 'blitz',          name: 'BLITZ',          folder: 'std',   bpm: 124, hp: 5200,  steps: 64, theme: '#00e5ff', chord: [55, 65.41, 73.42, 65.41], remixId: 'blitz_remix' },
-    volt:           { id: 'volt',           name: 'VOLT',           folder: 'std',   bpm: 120, hp: 5600,  steps: 64, theme: '#ffd54f', chord: [49, 55, 65.41, 73.42],    remixId: 'volt_remix' },
-    aegis:          { id: 'aegis',          name: 'AEGIS',          folder: 'std',   bpm: 122, hp: 5400,  steps: 64, theme: '#38bdf8', chord: [43.65, 49, 55, 49],       remixId: 'aegis_remix' },
-    blitz_remix:    { id: 'blitz_remix',    name: 'BLITZ Remix',    folder: 'boss',  bpm: 142, hp: 10500, steps: 80, theme: '#00e5ff', chord: [55, 82.41, 73.42, 98] },
-    volt_remix:     { id: 'volt_remix',     name: 'VOLT Remix',     folder: 'boss',  bpm: 136, hp: 11500, steps: 80, theme: '#ffd54f', chord: [49, 73.42, 65.41, 87.31] },
-    aegis_remix:    { id: 'aegis_remix',    name: 'AEGIS Remix',    folder: 'boss',  bpm: 138, hp: 11000, steps: 80, theme: '#38bdf8', chord: [43.65, 65.41, 55, 73.42] },
-    truecore:       { id: 'truecore',       name: 'Truecore',       folder: 'extra', bpm: 150, hp: 15500, steps: 96, theme: '#ff2a85', chord: [55, 65.41, 73.42, 82.41] },
-    truecore_remix: { id: 'truecore_remix', name: 'Truecore Remix', folder: 'extra', bpm: 160, hp: 20000, steps: 112, theme: '#ffd54f', chord: [55, 82.41, 98, 110] }
+    blitz: {
+      id: 'blitz', name: 'BLITZ', folder: 'std', bpm: 124, hp: 5200, steps: 64, theme: '#00e5ff', remixId: 'blitz_remix',
+      bass: [55, 55, 65.41, 65.41, 73.42, 73.42, 65.41, 49],
+      melody: [220, 0, 261.63, 293.66, 329.63, 0, 293.66, 261.63, 220, 0, 329.63, 392, 329.63, 293.66, 261.63, 0]
+    },
+    volt: {
+      id: 'volt', name: 'VOLT', folder: 'std', bpm: 120, hp: 5600, steps: 64, theme: '#ffd54f', remixId: 'volt_remix',
+      bass: [49, 49, 55, 55, 65.41, 65.41, 73.42, 65.41],
+      melody: [196, 0, 246.94, 0, 293.66, 329.63, 293.66, 246.94, 196, 246.94, 293.66, 0, 392, 329.63, 293.66, 0]
+    },
+    aegis: {
+      id: 'aegis', name: 'AEGIS', folder: 'std', bpm: 122, hp: 5400, steps: 64, theme: '#38bdf8', remixId: 'aegis_remix',
+      bass: [43.65, 43.65, 49, 49, 55, 55, 49, 43.65],
+      melody: [174.61, 220, 0, 261.63, 293.66, 261.63, 220, 0, 174.61, 0, 220, 261.63, 329.63, 293.66, 261.63, 0]
+    },
+    blitz_remix: {
+      id: 'blitz_remix', name: 'BLITZ Remix', folder: 'boss', bpm: 142, hp: 10500, steps: 80, theme: '#00e5ff',
+      bass: [55, 110, 65.41, 130.81, 73.42, 146.83, 82.41, 98],
+      melody: [440, 392, 329.63, 392, 440, 523.25, 493.88, 392, 329.63, 392, 440, 587.33, 523.25, 493.88, 440, 392]
+    },
+    volt_remix: {
+      id: 'volt_remix', name: 'VOLT Remix', folder: 'boss', bpm: 136, hp: 11500, steps: 80, theme: '#ffd54f',
+      bass: [49, 98, 55, 110, 65.41, 130.81, 73.42, 146.83],
+      melody: [392, 493.88, 587.33, 493.88, 392, 440, 523.25, 440, 392, 587.33, 659.25, 587.33, 523.25, 493.88, 440, 392]
+    },
+    aegis_remix: {
+      id: 'aegis_remix', name: 'AEGIS Remix', folder: 'boss', bpm: 138, hp: 11000, steps: 80, theme: '#38bdf8',
+      bass: [43.65, 87.31, 49, 98, 55, 110, 65.41, 130.81],
+      melody: [349.23, 440, 523.25, 440, 349.23, 392, 440, 523.25, 587.33, 523.25, 440, 392, 349.23, 392, 440, 523.25]
+    },
+    truecore: {
+      id: 'truecore', name: 'Truecore', folder: 'extra', bpm: 150, hp: 15500, steps: 96, theme: '#ff2a85',
+      bass: [55, 110, 65.41, 130.81, 73.42, 146.83, 82.41, 164.81],
+      melody: [440, 523.25, 587.33, 659.25, 587.33, 523.25, 440, 392, 440, 587.33, 659.25, 783.99, 659.25, 587.33, 523.25, 440]
+    },
+    truecore_remix: {
+      id: 'truecore_remix', name: 'Truecore Remix', folder: 'bonus', bpm: 160, hp: 19500, steps: 112, theme: '#ffd54f',
+      bass: [55, 110, 82.41, 164.81, 73.42, 146.83, 98, 196],
+      melody: [523.25, 659.25, 783.99, 659.25, 880, 783.99, 659.25, 587.33, 523.25, 659.25, 783.99, 987.77, 880, 783.99, 659.25, 523.25]
+    }
   };
 
   let save = (() => {
@@ -131,17 +166,19 @@
       const r = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
       return {
         bosses: Array.isArray(r.bosses) ? r.bosses : [],
-        trueUnlocked: !!r.trueUnlocked,
-        trueRemixUnlocked: !!r.trueRemixUnlocked
+        musketeersUnlocked: !!r.musketeersUnlocked,
+        extraCleared: !!r.extraCleared, // Truecore cleared -> bonus & all unlocked
+        complete: !!r.complete
       };
-    } catch { return { bosses: [], trueUnlocked: false, trueRemixUnlocked: false }; }
+    } catch { return { bosses: [], musketeersUnlocked: false, extraCleared: false, complete: false }; }
   })();
   const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch {} };
 
-  let currentTab = 'std';
-  let usedStd = []; // 消去法：1曲目・2曲目で使用済み
+  let currentTab = 'normal';
+  let usedNormal = []; // Normal mode elimination progress (0 -> 1 -> 2 cleared)
+  let musketeersDone = []; // Musketeers mode progress
   let selectedId = null;
-  let mode = 'elim'; // 'elim' | 'single'
+  let activeMode = 'normal'; // 'normal' | 'musketeers' | 'extra' | 'free'
   let masterVol = 0.8;
 
   const titleScreen = document.getElementById('titleScreen');
@@ -149,7 +186,7 @@
   const optModal = document.getElementById('optModal');
   const hud = document.getElementById('hud');
   const cardList = document.getElementById('cardList');
-  const elimInfo = document.getElementById('elimInfo');
+  const modeBanner = document.getElementById('modeBanner');
   const startSortieBtn = document.getElementById('startSortieBtn');
 
   function showScreen(el) {
@@ -164,10 +201,10 @@
   document.getElementById('closeOptBtn').onclick = () => { optModal.style.display = 'none'; };
   document.getElementById('volRange').oninput = e => { masterVol = Number(e.target.value); };
   document.getElementById('wipeSaveBtn').onclick = () => {
-    save = { bosses: [], trueUnlocked: false, trueRemixUnlocked: false };
-    usedStd = []; selectedId = null; persist(); renderSelect();
+    save = { bosses: [], musketeersUnlocked: false, extraCleared: false, complete: false };
+    usedNormal = []; musketeersDone = []; selectedId = null; persist(); renderSelect();
   };
-  document.getElementById('resetElimBtn').onclick = () => { usedStd = []; selectedId = null; renderSelect(); };
+  document.getElementById('resetRunBtn').onclick = () => { usedNormal = []; musketeersDone = []; selectedId = null; renderSelect(); };
 
   document.querySelectorAll('.tab').forEach(t => {
     t.onclick = () => {
@@ -182,62 +219,89 @@
   function renderSelect() {
     cardList.innerHTML = '';
     const stdIds = ['blitz', 'volt', 'aegis'];
-    if (currentTab === 'std') {
-      mode = 'elim';
-      const rem = stdIds.filter(id => !usedStd.includes(id));
-      if (rem.length === 1) {
-        elimInfo.textContent = `残り1曲：${STAGES[rem[0]].name} が自動的にボス化（Remix）します！`;
+    const bossIds = ['blitz_remix', 'volt_remix', 'aegis_remix'];
+    document.querySelector('[data-tab="musketeers"]').disabled = !save.musketeersUnlocked && !save.complete;
+    document.querySelector('[data-tab="free"]').disabled = !save.complete;
+
+    if (currentTab === 'normal') {
+      activeMode = 'normal';
+      const stepNum = usedNormal.length + 1;
+      if (stepNum === 1 || stepNum === 2) {
+        const label = stepNum === 1 ? 'STAGE 1' : 'STAGE 2';
+        modeBanner.innerHTML = `<strong>${label}（ノーマルモード）</strong>通常曲から1曲選択してください。残り1曲がファイナルステージでボス化（Remix）します。`;
+        stdIds.forEach(id => {
+          const st = STAGES[id];
+          const isUsed = usedNormal.includes(id);
+          const btn = document.createElement('button');
+          btn.className = `card ${isUsed ? 'used' : ''}`;
+          btn.disabled = isUsed;
+          btn.style.outline = selectedId === id ? `2px solid ${st.theme}` : 'none';
+          btn.innerHTML = `<div><div class="card-title">${st.name}</div><div class="card-sub">BPM ${st.bpm}｜通常ステージ</div></div><span>${isUsed ? 'CLEAR' : 'SELECT'}</span>`;
+          btn.onclick = () => { selectedId = id; renderSelect(); };
+          cardList.appendChild(btn);
+        });
+        startSortieBtn.disabled = !selectedId;
+        startSortieBtn.textContent = selectedId ? `${label} 出撃` : '曲を選択';
       } else {
-        elimInfo.textContent = `消去法進行 ${usedStd.length + 1}/3：1曲目・2曲目を選ぶと、残り1曲がRemixボス化。`;
+        // ファイナルステージ：残り1曲がリミックス1曲だけ表示される
+        const remId = stdIds.find(id => !usedNormal.includes(id));
+        const remixId = STAGES[remId].remixId;
+        const st = STAGES[remixId];
+        selectedId = remixId;
+        modeBanner.innerHTML = `<strong>FINAL STAGE（ファイナルステージ）</strong>残った ${STAGES[remId].name} がボス化！リミックス撃破でノーマルクリア（ボス解禁 ${save.bosses.length}/3）。`;
+        const btn = document.createElement('button');
+        btn.className = 'card remix';
+        btn.style.outline = `2px solid ${st.theme}`;
+        btn.innerHTML = `<div><div class="card-title">⚡ ${st.name}</div><div class="card-sub">BPM ${st.bpm}｜FINAL BOSS REMIX</div></div><span>FINAL</span>`;
+        btn.onclick = () => { selectedId = remixId; renderSelect(); };
+        cardList.appendChild(btn);
+        startSortieBtn.disabled = false;
+        startSortieBtn.textContent = 'FINAL STAGE 出撃';
       }
-      stdIds.forEach(id => {
-        const st = STAGES[id];
-        const isUsed = usedStd.includes(id);
-        const isAutoBoss = rem.length === 1 && rem[0] === id;
+    } else if (currentTab === 'musketeers') {
+      activeMode = 'musketeers';
+      if (musketeersDone.length < 3) {
+        modeBanner.innerHTML = `<strong>三銃士モード（${musketeersDone.length}/3 クリア）</strong>ボス曲3曲をすべてクリアするとエキストラ（Truecore）突入！`;
+        bossIds.forEach(id => {
+          const st = STAGES[id];
+          const done = musketeersDone.includes(id);
+          const btn = document.createElement('button');
+          btn.className = `card remix ${done ? 'used' : ''}`;
+          btn.disabled = done;
+          btn.style.outline = selectedId === id ? `2px solid ${st.theme}` : 'none';
+          btn.innerHTML = `<div><div class="card-title">${st.name}</div><div class="card-sub">BPM ${st.bpm}｜三銃士</div></div><span>${done ? 'CLEAR' : 'PLAY'}</span>`;
+          btn.onclick = () => { selectedId = id; renderSelect(); };
+          cardList.appendChild(btn);
+        });
+        startSortieBtn.disabled = !selectedId;
+        startSortieBtn.textContent = selectedId ? '三銃士 出撃' : 'ボスを選択';
+      } else {
+        activeMode = 'extra';
+        selectedId = 'truecore';
+        const st = STAGES.truecore;
+        modeBanner.innerHTML = `<strong>EXTRA STAGE 解禁！</strong>Truecore 撃破でボーナストラック（Truecore Remix）解禁＆コンプリート！`;
         const btn = document.createElement('button');
-        btn.className = `card ${isUsed ? 'used' : ''} ${isAutoBoss ? 'remix' : ''}`;
-        btn.disabled = isUsed;
-        btn.style.outline = selectedId === id ? `2px solid ${st.theme}` : 'none';
-        btn.innerHTML = `<div><div class="card-title">${isAutoBoss ? '⚡ ' + st.name + ' → REMIX' : st.name}</div><div class="card-sub">BPM ${st.bpm}</div></div><span>${isUsed ? 'CLEARED' : (isAutoBoss ? 'AUTO BOSS' : 'SELECT')}</span>`;
-        btn.onclick = () => { selectedId = id; renderSelect(); };
+        btn.className = 'card extra';
+        btn.style.outline = `2px solid ${st.theme}`;
+        btn.innerHTML = `<div><div class="card-title">★ ${st.name}</div><div class="card-sub">BPM ${st.bpm}｜EXTRA BOSS</div></div><span>ENTER</span>`;
+        btn.onclick = () => { selectedId = 'truecore'; renderSelect(); };
         cardList.appendChild(btn);
-      });
-      startSortieBtn.disabled = !selectedId;
-      startSortieBtn.textContent = selectedId ? (rem.length === 1 ? 'BOSS REMIX 出撃' : '出撃する') : '曲を選択';
-    } else if (currentTab === 'boss') {
-      mode = 'single';
-      elimInfo.textContent = `BOSSフォルダ（解禁 ${save.bosses.length}/3）：3曲クリアで Truecore 解禁。`;
-      ['blitz_remix', 'volt_remix', 'aegis_remix'].forEach(id => {
-        const st = STAGES[id];
-        const ok = save.bosses.includes(id);
-        const btn = document.createElement('button');
-        btn.className = `card remix ${ok ? '' : 'locked'}`;
-        btn.disabled = !ok;
-        btn.style.outline = selectedId === id ? `2px solid ${st.theme}` : 'none';
-        btn.innerHTML = `<div><div class="card-title">${ok ? st.name : '🔒 ' + st.name}</div><div class="card-sub">BPM ${st.bpm}</div></div><span>${ok ? 'PLAY' : 'LOCKED'}</span>`;
-        btn.onclick = () => { selectedId = id; renderSelect(); };
-        cardList.appendChild(btn);
-      });
-      startSortieBtn.disabled = !selectedId;
-      startSortieBtn.textContent = selectedId ? 'BOSS 出撃' : 'BOSSを選択';
+        startSortieBtn.disabled = false;
+        startSortieBtn.textContent = 'EXTRA 出撃';
+      }
     } else {
-      mode = 'single';
-      elimInfo.textContent = 'EXTRAフォルダ：Truecore クリアでボーナストラック Truecore Remix 解禁。';
-      [
-        { id: 'truecore', ok: save.trueUnlocked },
-        { id: 'truecore_remix', ok: save.trueRemixUnlocked }
-      ].forEach(({ id, ok }) => {
-        const st = STAGES[id];
+      activeMode = 'free';
+      modeBanner.innerHTML = `<strong>COMPLETE!! FREE PLAY</strong>全曲（ボーナストラック Truecore Remix 含む）を自由にプレイできます。`;
+      Object.values(STAGES).forEach(st => {
         const btn = document.createElement('button');
-        btn.className = `card extra ${ok ? '' : 'locked'}`;
-        btn.disabled = !ok;
-        btn.style.outline = selectedId === id ? `2px solid ${st.theme}` : 'none';
-        btn.innerHTML = `<div><div class="card-title">${ok ? st.name : '🔒 ' + st.name}</div><div class="card-sub">BPM ${st.bpm}</div></div><span>${ok ? 'PLAY' : 'LOCKED'}</span>`;
-        btn.onclick = () => { selectedId = id; renderSelect(); };
+        btn.className = `card ${st.folder === 'boss' ? 'remix' : (st.folder === 'extra' || st.folder === 'bonus' ? 'extra' : '')}`;
+        btn.style.outline = selectedId === st.id ? `2px solid ${st.theme}` : 'none';
+        btn.innerHTML = `<div><div class="card-title">${st.name}</div><div class="card-sub">BPM ${st.bpm}｜${st.folder.toUpperCase()}</div></div><span>PLAY</span>`;
+        btn.onclick = () => { selectedId = st.id; renderSelect(); };
         cardList.appendChild(btn);
       });
       startSortieBtn.disabled = !selectedId;
-      startSortieBtn.textContent = selectedId ? 'EXTRA 出撃' : 'EXTRAを選択';
+      startSortieBtn.textContent = selectedId ? 'PLAY' : '曲を選択';
     }
   }
 
@@ -265,7 +329,7 @@
     return { x: vpX + (lane - 1) * spread, y, scale: 0.22 + c * 1.15 };
   }
 
-  // Audio
+  // Web Audio Synth (enhanced melody + bass + drum patterns)
   let audioCtx = null, noiseBuffer = null;
   function initAudio() {
     if (!audioCtx) {
@@ -285,17 +349,39 @@
     g.gain.setValueAtTime(v * masterVol, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
     o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t + d + 0.01);
   }
-  function playKick(t) {
+  function playKick(t, accent = false) {
     const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-    o.frequency.setValueAtTime(145, t); o.frequency.exponentialRampToValueAtTime(36, t + 0.14);
-    g.gain.setValueAtTime(0.55 * masterVol, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+    o.frequency.setValueAtTime(accent ? 165 : 145, t); o.frequency.exponentialRampToValueAtTime(36, t + 0.14);
+    g.gain.setValueAtTime((accent ? 0.68 : 0.52) * masterVol, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
     o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t + 0.22);
   }
-  function playHat(t) {
+  function playSnare(t) {
     const s = audioCtx.createBufferSource(); s.buffer = noiseBuffer;
-    const f = audioCtx.createBiquadFilter(); f.type = 'highpass'; f.frequency.setValueAtTime(6800, t);
-    const g = audioCtx.createGain(); g.gain.setValueAtTime(0.06 * masterVol, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
-    s.connect(f); f.connect(g); g.connect(audioCtx.destination); s.start(t); s.stop(t + 0.05);
+    const f = audioCtx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(1800, t);
+    const g = audioCtx.createGain(); g.gain.setValueAtTime(0.14 * masterVol, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+    s.connect(f); f.connect(g); g.connect(audioCtx.destination); s.start(t); s.stop(t + 0.11);
+  }
+  function playHat(t, open = false) {
+    const s = audioCtx.createBufferSource(); s.buffer = noiseBuffer;
+    const f = audioCtx.createBiquadFilter(); f.type = 'highpass'; f.frequency.setValueAtTime(open ? 5200 : 7200, t);
+    const g = audioCtx.createGain(); g.gain.setValueAtTime((open ? 0.1 : 0.055) * masterVol, t); g.gain.exponentialRampToValueAtTime(0.001, t + (open ? 0.12 : 0.035));
+    s.connect(f); f.connect(g); g.connect(audioCtx.destination); s.start(t); s.stop(t + (open ? 0.13 : 0.045));
+  }
+  function playBass(t, freq, boss = false) {
+    const o = audioCtx.createOscillator(), f = audioCtx.createBiquadFilter(), g = audioCtx.createGain();
+    o.type = boss ? 'sawtooth' : 'triangle';
+    o.frequency.setValueAtTime(freq, t);
+    f.type = 'lowpass'; f.frequency.setValueAtTime(boss ? 900 : 480, t); f.frequency.exponentialRampToValueAtTime(130, t + 0.16);
+    g.gain.setValueAtTime((boss ? 0.11 : 0.13) * masterVol, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+    o.connect(f); f.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t + 0.19);
+  }
+  function playLead(t, freq, boss = false) {
+    if (!freq) return;
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = boss ? 'square' : 'triangle';
+    o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime((boss ? 0.045 : 0.055) * masterVol, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+    o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t + 0.16);
   }
 
   function buildChart(st) {
@@ -317,7 +403,7 @@
   let beatSec = 0.5, stepSec = 0.25, travelSec = 1.5, startTime = 0, nextStep = 0;
   let enemyHp = 0, maxEnemyHp = 0, playerHp = MAX_PLAYER_HP;
   let laneHeld = [false, false, false], shieldHeat = 0, shieldOverheated = false, shieldCooldown = 0;
-  let notes = [], beams = [], popups = [], gridScroll = 0, beatPulse = 0, lastBeat = -1, badFlash = 0;
+  let notes = [], beams = [], gridScroll = 0, beatPulse = 0, lastBeat = -1, badFlash = 0;
   const ptrMap = new Map();
 
   function setBanner(txt, col = '#ffd54f') { const el = document.getElementById('judgeBanner'); el.textContent = txt; el.style.color = col; }
@@ -326,7 +412,8 @@
     document.getElementById('enemyHpText').textContent = `${Math.max(0, Math.round((enemyHp / maxEnemyHp) * 100))}%`;
     document.getElementById('playerHpBar').style.width = `${Math.max(0, playerHp / MAX_PLAYER_HP) * 100}%`;
     document.getElementById('playerHpText').textContent = `${Math.max(0, Math.round(playerHp))} / ${MAX_PLAYER_HP}`;
-    document.getElementById('phaseText').textContent = curStage.folder.toUpperCase();
+    const pText = activeMode === 'normal' ? (usedNormal.length === 2 ? 'FINAL STAGE' : `STAGE ${usedNormal.length + 1}`) : activeMode.toUpperCase();
+    document.getElementById('phaseText').textContent = pText;
   }
 
   function launchStage(stageId) {
@@ -336,7 +423,7 @@
     chart = buildChart(curStage).sort((a, b) => a.step - b.step);
     chartIdx = 0; maxEnemyHp = enemyHp = curStage.hp; playerHp = MAX_PLAYER_HP;
     laneHeld = [false, false, false]; ptrMap.clear(); shieldHeat = 0; shieldOverheated = false; shieldCooldown = 0;
-    notes = []; beams = []; popups = []; nextStep = 0; lastBeat = -1;
+    notes = []; beams = []; nextStep = 0; lastBeat = -1;
     startTime = audioCtx.currentTime + 0.14;
     showScreen(null); hud.style.display = 'block';
     document.getElementById('bossName').textContent = curStage.name;
@@ -350,10 +437,19 @@
     const now = audioCtx.currentTime;
     if (now - (startTime + nextStep * stepSec) > 1.0) nextStep = Math.min(curStage.steps, Math.floor((now - startTime) / stepSec));
     let guard = 0;
+    const isBoss = curStage.folder !== 'std';
     while (guard++ < 8 && nextStep < curStage.steps && startTime + nextStep * stepSec < now + 0.22) {
       const t = startTime + nextStep * stepSec;
-      if (nextStep % 2 === 0) playKick(t);
-      playHat(t);
+      const inDrop = isBoss && nextStep >= curStage.steps * 0.4;
+
+      if (nextStep % 2 === 0) playKick(t, inDrop && nextStep % 8 === 0);
+      if (nextStep % 4 === 2) playSnare(t);
+      if (isBoss) playHat(t, nextStep % 4 === 2);
+      else if (nextStep % 2 === 1) playHat(t, false);
+
+      playBass(t, curStage.bass[Math.floor(nextStep / 2) % curStage.bass.length], isBoss);
+      playLead(t, curStage.melody[nextStep % curStage.melody.length], isBoss);
+
       while (chartIdx < chart.length && chart[chartIdx].step === nextStep) {
         const c = chart[chartIdx++];
         const sHit = t + travelSec;
@@ -364,34 +460,36 @@
   }
 
   function onClear() {
-    if (mode === 'elim' && curStage.folder === 'std') {
-      const stdIds = ['blitz', 'volt', 'aegis'];
-      const remAfter = stdIds.filter(id => !usedStd.includes(id) && id !== curStage.id);
-      if (remAfter.length === 1) {
-        // 3曲目に残った1曲が自動的にボス化（Remix）
-        const bossId = STAGES[remAfter[0]].remixId;
-        usedStd = []; selectedId = null;
-        setBanner('AUTO REMIX!', '#ff2a85');
-        setTimeout(() => launchStage(bossId), 550);
-        return;
+    if (activeMode === 'normal') {
+      if (usedNormal.length < 2) {
+        usedNormal.push(curStage.id);
       } else {
-        usedStd.push(curStage.id);
+        // ファイナルステージ（リミックス）クリアでボス解禁
+        if (!save.bosses.includes(curStage.id)) save.bosses.push(curStage.id);
+        if (save.bosses.length >= 3) save.musketeersUnlocked = true;
+        usedNormal = []; // ノーマルモード1周完了
       }
+    } else if (activeMode === 'musketeers') {
+      if (!musketeersDone.includes(curStage.id)) musketeersDone.push(curStage.id);
+    } else if (activeMode === 'extra' && curStage.id === 'truecore') {
+      save.extraCleared = true;
+      save.complete = true;
+      currentTab = 'free';
+      document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+      document.querySelector('[data-tab="free"]').classList.add('active');
     }
-    if (curStage.folder === 'boss' && !save.bosses.includes(curStage.id)) {
-      save.bosses.push(curStage.id);
-      if (save.bosses.length >= 3) save.trueUnlocked = true;
-    }
-    if (curStage.id === 'truecore') save.trueRemixUnlocked = true;
     persist();
     finishRun('CLEAR!');
   }
 
   function finishRun(label) {
     running = false; cancelAnimationFrame(rafId); hud.style.display = 'none';
+    selectedId = null;
     showScreen(selectScreen);
-    elimInfo.textContent = `${label} — 解禁状態を保存しました。`;
     renderSelect();
+    if (label !== 'CLEAR!') {
+      modeBanner.innerHTML = `<strong>${label}</strong>もう一度挑戦できます。`;
+    }
   }
 
   function detectLane(cx, cy) {
