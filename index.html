@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>BEAT SHOOTER v5.2 (CHARGE NOTES)</title>
+<style>
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #04060f; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; touch-action: none; color: #fff; }
+  #wrap { position: relative; width: 100%; height: 100%; max-width: 540px; margin: 0 auto; background: #070b1a; padding-bottom: env(safe-area-inset-bottom, 18px); }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  #hud { position: absolute; top: calc(8px + env(safe-area-inset-top, 0px)); left: 12px; right: 12px; pointer-events: none; z-index: 2; display: none; }
+  .bar-row { display: flex; justify-content: space-between; font-size: 11px; font-weight: 800; margin-bottom: 3px; }
+  .hp-bg { width: 100%; height: 10px; background: rgba(255,255,255,0.12); border-radius: 5px; overflow: hidden; border: 1px solid rgba(255,255,255,0.22); margin-bottom: 6px; }
+  #enemyHpBar { width: 100%; height: 100%; background: linear-gradient(90deg, #ff2a85, #ff9100); transition: width 0.08s linear; }
+  #playerHpBar { width: 100%; height: 100%; background: linear-gradient(90deg, #00e5ff, #38bdf8); transition: width 0.08s linear; }
+  .sub-hud { display: flex; justify-content: space-between; font-size: 11px; color: #ffd54f; font-weight: 800; }
+
+  #overlay { position: absolute; inset: 0; display: flex; flex-direction: column; background: rgba(4,6,15,0.95); z-index: 10; padding: 16px; overflow-y: auto; }
+  h1 { font-size: 20px; margin: 0 0 6px; letter-spacing: 1.2px; background: linear-gradient(90deg, #00e5ff, #ffd54f, #ff2a85); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .sub { font-size: 11px; color: #a7c2e2; margin-bottom: 10px; line-height: 1.5; }
+  .slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+  .slot { padding: 7px 6px; border-radius: 8px; background: rgba(255,255,255,0.06); border: 1px solid rgba(0,229,255,0.25); font-size: 11px; text-align: center; }
+  .slot b { display: block; color: #ffd54f; font-size: 12px; }
+  .list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+  .stage-btn { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(138,180,232,0.3); background: rgba(15,24,48,0.85); color: #fff; cursor: pointer; text-align: left; }
+  .stage-btn.boss { border-color: rgba(255,42,133,0.55); }
+  .stage-btn.true { border-color: rgba(255,213,79,0.8); background: rgba(55,20,45,0.85); }
+  .stage-btn.locked { opacity: 0.4; cursor: not-allowed; }
+  .stage-name { font-size: 13px; font-weight: 800; }
+  .stage-tag { font-size: 10px; color: #9fb8d9; }
+  .actions { display: flex; gap: 8px; margin-top: auto; }
+  .primary { flex: 1; padding: 12px; border: none; border-radius: 999px; background: linear-gradient(135deg, #00e5ff, #0077ff); color: #050814; font-weight: 800; font-size: 13px; cursor: pointer; }
+  .primary:disabled { opacity: 0.35; }
+  .secondary { padding: 12px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.25); background: transparent; color: #cbd5e1; font-size: 12px; cursor: pointer; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game"></canvas>
+  <div id="hud">
+    <div class="bar-row"><span id="bossName">STAGE</span><span id="enemyHpText">100%</span></div>
+    <div class="hp-bg"><div id="enemyHpBar"></div></div>
+    <div class="bar-row"><span>ARMOR HP</span><span id="playerHpText">100 / 100</span></div>
+    <div class="hp-bg"><div id="playerHpBar"></div></div>
+    <div class="sub-hud"><span id="phaseText">SORTIE 1/3</span><span id="judgeBanner">READY</span></div>
+  </div>
+
+  <div id="overlay">
+    <h1>BEAT SHOOTER v5.2</h1>
+    <div class="sub" id="statusNote">チャージノート（長押し帯）方式｜通常3曲は複合なし、ボスはチャージ＋他操作あり。</div>
+    <div class="slots">
+      <div class="slot">S1<b id="slot0">-</b></div>
+      <div class="slot">S2<b id="slot1">-</b></div>
+      <div class="slot">S3<b id="slot2">-</b></div>
+    </div>
+    <div class="list" id="stageList"></div>
+    <div class="actions">
+      <button class="secondary" id="clearQueueBtn">CLEAR</button>
+      <button class="secondary" id="resetSaveBtn">RESET</button>
+      <button class="primary" id="launchBtn" disabled>SELECT 3</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const SAVE_KEY = 'beat_shooter_v52_save';
+  const STAGES = [
+    { id: 'shot_std',   name: '① ショット特化',   tag: '練習 / 複合なし',      type: 'std',  bossKey: 'blitz', bpm: 122, hp: 5200,  steps: 64 },
+    { id: 'wave_std',   name: '② 波動砲特化',     tag: '練習 / 複合なし',      type: 'std',  bossKey: 'volt',  bpm: 118, hp: 5600,  steps: 64 },
+    { id: 'shield_std', name: '③ シールド特化',   tag: '練習 / 複合なし',      type: 'std',  bossKey: 'aegis', bpm: 120, hp: 5400,  steps: 64 },
+    { id: 'blitz',      name: '④ BLITZ',          tag: 'ボス / ショット＋複合', type: 'boss', bossKey: 'blitz', bpm: 140, hp: 10500, steps: 80 },
+    { id: 'volt',       name: '⑤ VOLT',           tag: 'ボス / 波動砲＋複合',   type: 'boss', bossKey: 'volt',  bpm: 132, hp: 11500, steps: 80 },
+    { id: 'aegis',      name: '⑥ AEGIS',          tag: 'ボス / シールド＋複合', type: 'boss', bossKey: 'aegis', bpm: 134, hp: 11000, steps: 80 },
+    { id: 'true_core',  name: '⑦ TRUE CORE',      tag: 'EXTRA / 全部盛り',      type: 'true', bossKey: 'true',  bpm: 148, hp: 15500, steps: 96 }
+  ];
+
+  // Pattern helpers: { step, lane (0:L Shield, 1:C Wave, 2:R Shot), len (in steps; 0 = tap) }
+  function buildChart(stageId) {
+    const ev = [];
+    const add = (step, lane, len = 0) => ev.push({ step, lane, len });
+    if (stageId === 'shot_std') {
+      // Single-lane focus, no simultaneous holds
+      for (let b = 0; b < 64; b += 16) {
+        add(b+0,2); add(b+2,2); add(b+4,2); add(b+6,2);
+        add(b+8,2); add(b+10,2); add(b+12,0,3); // gentle shield intro
+      }
+    } else if (stageId === 'wave_std') {
+      for (let b = 0; b < 64; b += 16) {
+        add(b+0,1,4); add(b+6,2); add(b+8,1,4); add(b+14,2);
+      }
+    } else if (stageId === 'shield_std') {
+      for (let b = 0; b < 64; b += 16) {
+        add(b+0,0,4); add(b+6,2); add(b+8,0,4); add(b+14,2);
+      }
+    } else if (stageId === 'blitz') {
+      // Boss Remix: Shot streams + overlapping holds
+      for (let b = 0; b < 80; b += 16) {
+        add(b+0,0,5); add(b+2,2); add(b+4,2);
+        add(b+6,2); add(b+8,1,4); add(b+10,2); add(b+12,2); add(b+14,2);
+      }
+    } else if (stageId === 'volt') {
+      // Boss Remix: Long wave charges + right shots during hold
+      for (let b = 0; b < 80; b += 16) {
+        add(b+0,1,6); add(b+2,2); add(b+4,2);
+        add(b+8,0,5); add(b+10,2); add(b+12,1,3);
+      }
+    } else if (stageId === 'aegis') {
+      // Boss Remix: Heavy shield holds + overlapping shot/wave
+      for (let b = 0; b < 80; b += 16) {
+        add(b+0,0,6); add(b+3,2); add(b+5,2);
+        add(b+8,0,6); add(b+10,1,3);
+      }
+    } else {
+      // TRUE CORE: Everything mixed
+      for (let b = 0; b < 96; b += 16) {
+        add(b+0,0,5); add(b+2,2); add(b+4,2);
+        add(b+6,1,5); add(b+8,2); add(b+10,2);
+        add(b+12,0,4); add(b+13,1,3);
+      }
+    }
+    return ev;
+  }
+
+  let save = (() => {
+    try {
+      const r = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
+      return { bosses: Array.isArray(r.bosses) ? r.bosses : [], trueUnlocked: !!r.trueUnlocked, allUnlocked: !!r.allUnlocked };
+    } catch { return { bosses: [], trueUnlocked: false, allUnlocked: false }; }
+  })();
+  const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch {} };
+
+  let queue = [];
+  const overlay = document.getElementById('overlay');
+  const hud = document.getElementById('hud');
+  const launchBtn = document.getElementById('launchBtn');
+  const stageList = document.getElementById('stageList');
+  const statusNote = document.getElementById('statusNote');
+
+  const isUnlocked = s => save.allUnlocked || s.type === 'std' || (s.type === 'boss' && save.bosses.includes(s.id)) || (s.type === 'true' && save.trueUnlocked);
+
+  function renderSelect() {
+    [0, 1, 2].forEach(i => {
+      const st = STAGES.find(x => x.id === queue[i]);
+      document.getElementById(`slot${i}`).textContent = st ? st.name.split(' ')[0] : '-';
+    });
+    stageList.innerHTML = '';
+    STAGES.forEach(st => {
+      const ok = isUnlocked(st);
+      const b = document.createElement('button');
+      b.className = `stage-btn ${st.type === 'boss' ? 'boss' : ''} ${st.type === 'true' ? 'true' : ''} ${ok ? '' : 'locked'}`;
+      b.disabled = !ok;
+      b.innerHTML = `<span class="stage-name">${ok ? st.name : '🔒 ' + st.name}</span><span class="stage-tag">${st.tag}</span>`;
+      b.onclick = () => { queue = queue.length < 3 ? [...queue, st.id] : [st.id]; renderSelect(); };
+      stageList.appendChild(b);
+    });
+    launchBtn.disabled = queue.length !== 3;
+    launchBtn.textContent = queue.length === 3 ? 'LAUNCH 3-STAGE' : `SELECT ${3 - queue.length}`;
+    statusNote.textContent = save.allUnlocked
+      ? '全ステージ解禁済み！好きな3曲で出撃できます。'
+      : `三銃士解禁：${save.bosses.length}/3${save.trueUnlocked ? ' / TRUE CORE解禁！' : ''}`;
+  }
+
+  document.getElementById('clearQueueBtn').onclick = () => { queue = []; renderSelect(); };
+  document.getElementById('resetSaveBtn').onclick = () => { save = { bosses: [], trueUnlocked: false, allUnlocked: false }; persist(); queue = []; renderSelect(); };
+
+  // Canvas & Android stability guards
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  let W = 0, H = 0, DPR = 1, vpX = 0, vpY = 0, hitY = 0, padTop = 0, padBot = 0;
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+    const rect = canvas.parentElement.getBoundingClientRect();
+    W = rect.width; H = rect.height;
+    canvas.width = W * DPR; canvas.height = H * DPR;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    vpX = W * 0.5; vpY = H * 0.25; hitY = H * 0.72;
+    padTop = H * 0.77; padBot = H * 0.91;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function projectLane(lane, t) {
+    const c = Math.pow(Math.max(0, t), 1.55);
+    const y = vpY + (hitY - vpY) * c;
+    const spread = (W * 0.045) + (W * 0.34 - W * 0.045) * c;
+    return { x: vpX + (lane - 1) * spread, y, scale: 0.22 + c * 1.15 };
+  }
+
+  // Audio
+  let audioCtx = null, noiseBuffer = null;
+  function initAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+      const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.3, audioCtx.sampleRate);
+      const ch = buf.getChannelData(0);
+      for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+      noiseBuffer = buf;
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  }
+  function beep(f, d, type = 'sine', v = 0.14) {
+    if (!audioCtx) return;
+    const t = audioCtx.currentTime, o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
+    o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t + d + 0.01);
+  }
+  function playKick(t) {
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(38, t + 0.14);
+    g.gain.setValueAtTime(0.6, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+    o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t + 0.22);
+  }
+  function playHat(t) {
+    const s = audioCtx.createBufferSource(); s.buffer = noiseBuffer;
+    const f = audioCtx.createBiquadFilter(); f.type = 'highpass'; f.frequency.setValueAtTime(6200, t);
+    const g = audioCtx.createGain(); g.gain.setValueAtTime(0.07, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
+    s.connect(f); f.connect(g); g.connect(audioCtx.destination); s.start(t); s.stop(t + 0.05);
+  }
+
+  // Run state
+  const MAX_PLAYER_HP = 100;
+  let runQueue = [], runIdx = 0, bossStreak = 0, running = false, rafId = 0, prevTs = 0;
+  let curStage = null, chart = [], chartIdx = 0, beatSec = 0.5, stepSec = 0.25, travelSec = 1.5;
+  let startTime = 0, nextStep = 0, enemyHp = 0, maxEnemyHp = 0, playerHp = MAX_PLAYER_HP;
+  let laneHeld = [false, false, false];
+  let shieldHeat = 0, shieldOverheated = false, shieldCooldown = 0;
+  let notes = [], beams = [], popups = [], gridScroll = 0, beatPulse = 0, lastBeat = -1;
+  let reticleFlash = [0, 0, 0], reticleCol = ['#38bdf8', '#ffd54f', '#00e5ff'], badFlash = 0;
+  const ptrMap = new Map();
+
+  function setBanner(txt, col = '#ffd54f') {
+    const el = document.getElementById('judgeBanner');
+    el.textContent = txt; el.style.color = col;
+  }
+  function updateHud() {
+    document.getElementById('enemyHpBar').style.width = `${Math.max(0, enemyHp / maxEnemyHp) * 100}%`;
+    document.getElementById('enemyHpText').textContent = `${Math.max(0, Math.round((enemyHp / maxEnemyHp) * 100))}%`;
+    document.getElementById('playerHpBar').style.width = `${Math.max(0, playerHp / MAX_PLAYER_HP) * 100}%`;
+    document.getElementById('playerHpText').textContent = `${Math.max(0, Math.round(playerHp))} / ${MAX_PLAYER_HP}`;
+    document.getElementById('phaseText').textContent = `SORTIE ${runIdx + 1}/${runQueue.length}`;
+  }
+
+  function startStage(idx) {
+    curStage = STAGES.find(s => s.id === runQueue[idx]);
+    beatSec = 60 / curStage.bpm; stepSec = beatSec / 2; travelSec = beatSec * 3.0;
+    chart = buildChart(curStage.id).sort((a, b) => a.step - b.step);
+    chartIdx = 0;
+    maxEnemyHp = enemyHp = curStage.hp;
+    playerHp = Math.min(MAX_PLAYER_HP, playerHp + 25);
+    laneHeld = [false, false, false]; ptrMap.clear();
+    shieldHeat = 0; shieldOverheated = false; shieldCooldown = 0;
+    notes = []; beams = []; popups = [];
+    nextStep = 0; lastBeat = -1;
+    startTime = audioCtx.currentTime + 0.14;
+    document.getElementById('bossName').textContent = curStage.name;
+    setBanner('ENGAGE', '#00e5ff');
+    updateHud();
+  }
+
+  function schedule() {
+    const now = audioCtx.currentTime;
+    if (now - (startTime + nextStep * stepSec) > 1.0) nextStep = Math.min(curStage.steps, Math.floor((now - startTime) / stepSec));
+    let guard = 0;
+    while (guard++ < 8 && nextStep < curStage.steps && startTime + nextStep * stepSec < now + 0.22) {
+      const t = startTime + nextStep * stepSec;
+      if (nextStep % 2 === 0) playKick(t);
+      if (curStage.type !== 'std' || nextStep % 2 === 1) playHat(t);
+      while (chartIdx < chart.length && chart[chartIdx].step === nextStep) {
+        const c = chart[chartIdx++];
+        const startHit = t + travelSec;
+        const endHit = startHit + c.len * stepSec;
+        notes.push({ lane: c.lane, len: c.len, startHit, endHit, started: false, active: false, done: false });
+      }
+      nextStep++;
+    }
+  }
+
+  function onStageClear() {
+    if (runIdx === 2 && curStage.type === 'std' && !save.bosses.includes(curStage.bossKey)) save.bosses.push(curStage.bossKey);
+    if (curStage.type === 'boss') bossStreak++; else bossStreak = 0;
+    if (bossStreak >= 3) save.trueUnlocked = true;
+    if (curStage.type === 'true') { save.trueUnlocked = true; save.allUnlocked = true; }
+    persist();
+    runIdx++;
+    if (curStage.type === 'boss' && bossStreak >= 3 && save.trueUnlocked) {
+      runQueue.push('true_core');
+      startStage(runIdx); return;
+    }
+    if (runIdx < runQueue.length) startStage(runIdx);
+    else endRun('CLEAR!');
+  }
+
+  function endRun(title) {
+    running = false; cancelAnimationFrame(rafId); ptrMap.clear();
+    hud.style.display = 'none'; overlay.style.display = 'flex';
+    statusNote.textContent = `${title} — セーブを更新しました。`;
+    renderSelect();
+  }
+
+  function applyDamage(base, lane, label) {
+    const guarded = (laneHeld[0] && !shieldOverheated);
+    const dmg = guarded ? base * 0.5 : base;
+    playerHp = Math.max(0, playerHp - dmg);
+    badFlash = 1; reticleFlash[lane] = 1; reticleCol[lane] = guarded ? '#38bdf8' : '#ff3355';
+    beep(guarded ? 240 : 120, 0.12, guarded ? 'square' : 'sawtooth', 0.16);
+    const p = projectLane(lane, 1);
+    popups.push({ x: p.x, y: p.y - 26, text: guarded ? `GUARD -${dmg.toFixed(0)}` : `BAD -${dmg.toFixed(0)}`, col: guarded ? '#38bdf8' : '#ff3355', life: 0.55 });
+    setBanner(guarded ? `${label} (HALF)` : `BAD: ${label}`, guarded ? '#38bdf8' : '#ff3355');
+    if (guarded) {
+      shieldHeat = Math.min(100, shieldHeat + 16);
+      if (shieldHeat >= 100) { shieldOverheated = true; shieldCooldown = 1; laneHeld[0] = false; beep(95, 0.3, 'sawtooth', 0.22); }
+    }
+    updateHud();
+    if (playerHp <= 0) { endRun('GAME OVER'); return true; }
+    return false;
+  }
+
+  function detectPadLane(clientX, clientY) {
+    const r = canvas.getBoundingClientRect();
+    const x = clientX - r.left, y = clientY - r.top;
+    if (y > padBot) return -1;
+    const ratio = x / r.width;
+    return ratio < 0.333 ? 0 : (ratio > 0.666 ? 2 : 1);
+  }
+
+  canvas.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    if (!running) return;
+    const lane = detectPadLane(e.clientX, e.clientY);
+    if (lane < 0) return;
+    ptrMap.set(e.pointerId, lane);
+    if (lane === 0 && shieldOverheated) return;
+    laneHeld[lane] = true;
+
+    const now = audioCtx.currentTime;
+    // Try starting a tap note or charge note
+    let best = null, bestD = Infinity;
+    for (const n of notes) {
+      if (n.done || n.active || n.lane !== lane) continue;
+      const d = Math.abs(n.startHit - now);
+      if (d < bestD) { bestD = d; best = n; }
+    }
+    const p = projectLane(lane, 1);
+    if (best && bestD <= 0.19) {
+      if (best.len === 0) {
+        best.done = true;
+        enemyHp -= 340;
+        reticleFlash[lane] = 1; reticleCol[lane] = '#00e5ff';
+        beams.push({ fromX: W * (lane === 2 ? 0.83 : 0.5), fromY: padTop, life: 0.12, col: '#00e5ff' });
+        beep(680, 0.08, 'triangle', 0.15);
+        setBanner('HIT! SHOT', '#00e5ff');
+        popups.push({ x: p.x, y: p.y - 26, text: 'HIT -340', col: '#00e5ff', life: 0.45 });
+        updateHud();
+        if (enemyHp <= 0) onStageClear();
+      } else {
+        best.started = true; best.active = true;
+        reticleFlash[lane] = 1; reticleCol[lane] = lane === 0 ? '#38bdf8' : '#ffd54f';
+        beep(lane === 0 ? 320 : 440, 0.07, 'triangle', 0.12);
+        setBanner(lane === 0 ? 'HOLD SHIELD' : 'CHARGING...', lane === 0 ? '#38bdf8' : '#ffd54f');
+      }
+    } else if (lane === 2) {
+      beams.push({ fromX: W * 0.83, fromY: padTop, life: 0.1, col: 'rgba(0,229,255,0.45)' });
+      beep(360, 0.05, 'sine', 0.06);
+    }
+  }, { passive: false });
+
+  function releasePtr(e) {
+    const lane = ptrMap.get(e.pointerId);
+    ptrMap.delete(e.pointerId);
+    if (lane === undefined) return;
+    laneHeld[lane] = false;
+    const now = audioCtx ? audioCtx.currentTime : 0;
+    for (const n of notes) {
+      if (n.active && n.lane === lane && !n.done) {
+        if (now >= n.endHit - 0.2) {
+          completeHold(n);
+        } else {
+          n.done = true; n.active = false;
+          applyDamage(lane === 0 ? 12 : 10, lane, 'BREAK');
+        }
+      }
+    }
+  }
+  canvas.addEventListener('pointerup', releasePtr);
+  canvas.addEventListener('pointercancel', releasePtr);
+  canvas.addEventListener('pointerleave', releasePtr);
+
+  function completeHold(n) {
+    n.done = true; n.active = false;
+    const p = projectLane(n.lane, 1);
+    if (n.lane === 1) {
+      // Wave cannon release!
+      enemyHp -= 1150;
+      beams.push({ fromX: vpX, fromY: padTop, life: 0.26, col: '#ffd54f' });
+      beep(240, 0.24, 'sawtooth', 0.2);
+      reticleFlash[1] = 1; reticleCol[1] = '#ffd54f';
+      setBanner('HIT! WAVE CANNON', '#ffd54f');
+      popups.push({ x: vpX, y: hitY - 40, text: 'WAVE -1150', col: '#ffd54f', life: 0.6 });
+    } else {
+      enemyHp -= 420;
+      beep(420, 0.12, 'triangle', 0.14);
+      reticleFlash[0] = 1; reticleCol[0] = '#38bdf8';
+      setBanner('SHIELD COMPLETE', '#38bdf8');
+      popups.push({ x: p.x, y: p.y - 26, text: 'GUARD OK', col: '#38bdf8', life: 0.5 });
+    }
+    updateHud();
+    if (enemyHp <= 0) onStageClear();
+  }
+
+  function loop(ts) {
+    if (!running) return;
+    try {
+      const dt = Math.min(0.05, prevTs ? (ts - prevTs) / 1000 : 0.016);
+      prevTs = ts;
+      schedule();
+      const now = audioCtx.currentTime;
+      const beat = Math.floor(Math.max(0, now - startTime) / beatSec);
+      if (beat !== lastBeat) { lastBeat = beat; beatPulse = 1; }
+      beatPulse = Math.max(0, beatPulse - dt * 4);
+      badFlash = Math.max(0, badFlash - dt * 3.5);
+      for (let i = 0; i < 3; i++) reticleFlash[i] = Math.max(0, reticleFlash[i] - dt * 4.5);
+      gridScroll = (gridScroll + dt * 1.4) % 1;
+
+      if (shieldOverheated) {
+        shieldCooldown = Math.max(0, shieldCooldown - dt * 0.25);
+        shieldHeat = shieldCooldown * 100;
+        if (shieldCooldown <= 0) shieldOverheated = false;
+      } else if (laneHeld[0]) {
+        shieldHeat = Math.min(100, shieldHeat + dt * 18);
+        if (shieldHeat >= 100) { shieldOverheated = true; shieldCooldown = 1; laneHeld[0] = false; beep(95, 0.3, 'sawtooth', 0.22); }
+      } else {
+        shieldHeat = Math.max(0, shieldHeat - dt * 26);
+      }
+
+      for (const n of notes) {
+        if (n.done) continue;
+        if (n.active) {
+          if (now >= n.endHit) completeHold(n);
+        } else if (now - n.startHit > 0.2) {
+          n.done = true;
+          if (applyDamage(n.len > 0 ? 14 : 10, n.lane, n.len > 0 ? 'MISSED HOLD' : 'MISS')) return;
+        }
+      }
+      notes = notes.filter(n => !n.done);
+
+      if (nextStep >= curStage.steps && notes.length === 0) {
+        if (enemyHp <= maxEnemyHp * 0.4) onStageClear();
+        else endRun('RETREAT');
+        return;
+      }
+
+      // Render
+      ctx.fillStyle = '#070b1a';
+      ctx.fillRect(0, 0, W, H);
+      for (let i = 0; i < 10; i++) {
+        const t = (i + gridScroll) / 10;
+        const pL = projectLane(0, t), pR = projectLane(2, t);
+        ctx.strokeStyle = `rgba(0,229,255,${0.08 + t * 0.2})`;
+        ctx.beginPath(); ctx.moveTo(pL.x - W * 0.3, pL.y); ctx.lineTo(pR.x + W * 0.3, pR.y); ctx.stroke();
+      }
+      for (let l = 0; l < 3; l++) {
+        const top = projectLane(l, 0), bot = projectLane(l, 1.05);
+        ctx.strokeStyle = 'rgba(0,229,255,0.25)';
+        ctx.beginPath(); ctx.moveTo(top.x, top.y); ctx.lineTo(bot.x, bot.y); ctx.stroke();
+      }
+      ctx.fillStyle = '#ff2a85';
+      ctx.beginPath(); ctx.arc(vpX, vpY, 18 + beatPulse * 6, 0, Math.PI * 2); ctx.fill();
+
+      // Judgment reticles
+      for (let l = 0; l < 3; l++) {
+        const p = projectLane(l, 1);
+        const r = 24 + beatPulse * 2;
+        ctx.strokeStyle = reticleFlash[l] > 0.05 ? reticleCol[l] : 'rgba(255,255,255,0.55)';
+        ctx.lineWidth = reticleFlash[l] > 0.05 ? 4.5 : 2.2;
+        ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.stroke();
+      }
+
+      // Notes & Charge bands
+      for (const n of notes) {
+        const col = n.lane === 0 ? '#38bdf8' : (n.lane === 1 ? '#ffd54f' : '#00e5ff');
+        const tHead = Math.min(1.05, 1 - (n.startHit - now) / travelSec);
+        if (n.len > 0) {
+          const tTail = Math.max(0, 1 - (n.endHit - now) / travelSec);
+          if (tHead >= 0 && tTail <= 1.1) {
+            const pH = projectLane(n.lane, Math.max(0, tHead));
+            const pT = projectLane(n.lane, Math.min(1.05, tTail));
+            ctx.fillStyle = n.active ? col : (n.lane === 0 ? 'rgba(56,189,248,0.45)' : 'rgba(255,213,79,0.45)');
+            ctx.beginPath();
+            ctx.moveTo(pH.x - 14 * pH.scale, pH.y);
+            ctx.lineTo(pH.x + 14 * pH.scale, pH.y);
+            ctx.lineTo(pT.x + 14 * pT.scale, pT.y);
+            ctx.lineTo(pT.x - 14 * pT.scale, pT.y);
+            ctx.closePath(); ctx.fill();
+            ctx.fillStyle = col;
+            ctx.beginPath(); ctx.arc(pH.x, pH.y, 13 * pH.scale, 0, Math.PI * 2); ctx.fill();
+          }
+        } else if (tHead >= 0 && tHead <= 1.2) {
+          const p = projectLane(n.lane, tHead);
+          ctx.fillStyle = col;
+          ctx.beginPath(); ctx.arc(p.x, p.y, 14 * p.scale, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      for (const b of beams) {
+        b.life -= dt;
+        ctx.strokeStyle = b.col; ctx.lineWidth = b.col === '#ffd54f' ? 12 : 4;
+        ctx.beginPath(); ctx.moveTo(b.fromX, b.fromY); ctx.lineTo(vpX, vpY); ctx.stroke();
+      }
+      beams = beams.filter(b => b.life > 0);
+
+      for (const pop of popups) {
+        pop.y -= dt * 36; pop.life -= dt;
+        ctx.fillStyle = pop.col; ctx.font = '800 15px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(pop.text, pop.x, pop.y);
+      }
+      popups = popups.filter(pop => pop.life > 0);
+
+      if (badFlash > 0.02) {
+        ctx.fillStyle = `rgba(255,42,85,${badFlash * 0.22})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      // Dedicated touch pads above nav bar safe zone
+      const padH = padBot - padTop;
+      const labels = [
+        shieldOverheated ? 'OVERFLOW' : 'HOLD: SHIELD',
+        'HOLD: WAVE',
+        'TAP: SHOT'
+      ];
+      const colors = [shieldOverheated ? '#ff3355' : '#38bdf8', '#ffd54f', '#00e5ff'];
+      for (let l = 0; l < 3; l++) {
+        const x = l * (W / 3) + 4, w = W / 3 - 8;
+        ctx.fillStyle = laneHeld[l] ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.06)';
+        ctx.fillRect(x, padTop, w, padH);
+        ctx.strokeStyle = colors[l]; ctx.lineWidth = laneHeld[l] ? 3 : 1.6;
+        ctx.strokeRect(x, padTop, w, padH);
+        ctx.fillStyle = colors[l]; ctx.font = '800 11px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(labels[l], x + w / 2, padTop + 22);
+        if (l === 0) {
+          ctx.fillStyle = 'rgba(255,255,255,0.14)';
+          ctx.fillRect(x + 8, padTop + padH - 16, w - 16, 8);
+          ctx.fillStyle = colors[0];
+          ctx.fillRect(x + 8, padTop + padH - 16, (w - 16) * (shieldHeat / 100), 8);
+        }
+      }
+    } catch {
+      endRun('ERROR RECOVERY'); return;
+    }
+    rafId = requestAnimationFrame(loop);
+  }
+
+  launchBtn.onclick = () => {
+    if (queue.length !== 3) return;
+    initAudio();
+    overlay.style.display = 'none'; hud.style.display = 'block';
+    runQueue = [...queue]; runIdx = 0; bossStreak = 0; playerHp = MAX_PLAYER_HP;
+    startStage(0);
+    cancelAnimationFrame(rafId); running = true; prevTs = 0;
+    rafId = requestAnimationFrame(loop);
+  };
+
+  renderSelect();
+})();
+</script>
+</body>
+</html>
