@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Beat Shooter 2 v1.7 (PeerJS + Combat Tuning + FX)</title>
+<title>Beat Shooter 2 v1.8 (Tough AI + Long Survival + Hype BGM)</title>
 <style>
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #03050d; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; touch-action: none; color: #fff; }
@@ -53,9 +53,9 @@
   <canvas id="game"></canvas>
 
   <div id="hud">
-    <div class="bar-row"><span id="oppLabel">RIVAL</span><span id="enemyHpText">100 / 100</span></div>
+    <div class="bar-row"><span id="oppLabel">RIVAL</span><span id="enemyHpText">220 / 220</span></div>
     <div class="hp-bg"><div id="enemyHpBar"></div></div>
-    <div class="bar-row"><span>YOU (ENERGY)</span><span id="playerHpText">100 / 100</span></div>
+    <div class="bar-row"><span>YOU (ENERGY)</span><span id="playerHpText">180 / 180</span></div>
     <div class="hp-bg"><div id="playerHpBar"></div></div>
     <div class="sub-hud">
       <span class="pill" id="modePill">NORMAL</span>
@@ -76,9 +76,9 @@
 
   <section id="lobbyScreen" class="screen active">
     <div class="hero">
-      <div class="badge">v1.7 PEERJS + COMBAT TUNING</div>
+      <div class="badge">v1.8 TOUGH AI + HYPE BGM</div>
       <div class="logo">BEAT SHOOTER 2</div>
-      <div class="tagline">アタックパルスを打ち合う近未来サバイバル競技<br>ノーマル12 / 波動砲26 / シールド6（ガード回復）</div>
+      <div class="tagline">持久戦サバイバル＆高圧CPU搭載<br>ラリーが伸びるほどBGMのフィルター＆リードが解放</div>
     </div>
 
     <div class="box">
@@ -108,23 +108,22 @@
       <div class="status" id="netStatus">モード: LOCAL AI（PeerServer未接続・待機可）</div>
     </div>
 
-    <button class="btn btn-primary" id="startBtn">出撃する（v1.7）</button>
+    <button class="btn btn-primary" id="startBtn">出撃する（v1.8）</button>
   </section>
 </div>
 
 <script>
 (() => {
-  // Spec v1.7 combat tuning table
   const PULSE_SPEC = {
-    normal: { atk: 12, missDmg: 16, speed: 0.66 },
-    wave:   { atk: 26, missDmg: 32, speed: 1.32 },
-    shield: { atk:  6, missDmg: 20, speed: 0.60 }
+    normal: { atk: 12, missDmg: 16, speed: 0.72 },
+    wave:   { atk: 26, missDmg: 32, speed: 1.42 },
+    shield: { atk:  6, missDmg: 20, speed: 0.64 }
   };
 
   const STAGES = [
-    { id: 'blitz', name: 'BLITZ', world: 'dash', label: '高速滑走路・疾走感', bpm: 128, theme: '#00e5ff', aiSkill: 0.72, bgTop: '#041226', bgBot: '#091f3a', gridCol: 'rgba(0,229,255,0.28)', bass: [55,55,65.41,73.42,82.41,73.42,65.41,49], arp: [220,329.63,440,329.63,261.63,392,523.25,392] },
-    { id: 'volt', name: 'VOLT', world: 'nebula', label: '深宇宙ネビュラ・プラズマ', bpm: 138, theme: '#ffd54f', aiSkill: 0.82, bgTop: '#160726', bgBot: '#0b1029', gridCol: 'rgba(255,213,79,0.22)', bass: [49,49,55,65.41,73.42,65.41,55,43.65], arp: [246.94,369.99,493.88,369.99,293.66,440,587.33,440] },
-    { id: 'truecore', name: 'Truecore EX', world: 'core', label: 'コア領域・オーバークロック', bpm: 154, theme: '#ff2a85', aiSkill: 0.92, bgTop: '#1e0414', bgBot: '#070512', gridCol: 'rgba(255,42,133,0.32)', bass: [55,110,65.41,130.81,73.42,146.83,82.41,164.81], arp: [440,587.33,659.25,880,783.99,659.25,587.33,523.25] }
+    { id: 'blitz', name: 'BLITZ', world: 'dash', label: '高速滑走路・疾走感', bpm: 136, theme: '#00e5ff', aiSkill: 0.86, bgTop: '#041226', bgBot: '#091f3a', gridCol: 'rgba(0,229,255,0.28)', bass: [55,55,65.41,73.42,82.41,73.42,65.41,49], arp: [440,523.25,659.25,783.99,880,783.99,659.25,523.25] },
+    { id: 'volt', name: 'VOLT', world: 'nebula', label: '深宇宙ネビュラ・プラズマ', bpm: 146, theme: '#ffd54f', aiSkill: 0.92, bgTop: '#160726', bgBot: '#0b1029', gridCol: 'rgba(255,213,79,0.22)', bass: [49,49,55,65.41,73.42,65.41,55,43.65], arp: [493.88,587.33,739.99,880,987.77,880,739.99,587.33] },
+    { id: 'truecore', name: 'Truecore EX', world: 'core', label: 'コア領域・オーバークロック', bpm: 162, theme: '#ff2a85', aiSkill: 0.97, bgTop: '#1e0414', bgBot: '#070512', gridCol: 'rgba(255,42,133,0.32)', bass: [55,110,65.41,130.81,73.42,146.83,82.41,164.81], arp: [587.33,783.99,880,1046.5,1174.66,1046.5,880,783.99] }
   ];
   let selectedStage = STAGES[0];
   let gameMode = 'normal';
@@ -154,28 +153,18 @@
   }
   renderStages();
 
-  // --- PeerJS Adapter (four51k1-peer-server.onrender.com) ---
+  // --- PeerJS Adapter ---
   const peerNet = {
     peer: null, conn: null, connected: false, seq: 0,
     connect(host, myId, targetId) {
       this.disconnect();
-      if (typeof Peer === 'undefined') { setNetStatus('PeerJS未読込（LOCAL AIで遊べます）'); return; }
+      if (typeof Peer === 'undefined') { setNetStatus('PeerJS未読込（LOCAL AI可）'); return; }
       setNetStatus(`PeerServer接続中... (${host})`);
-      const peer = new Peer(myId || undefined, {
-        host: host || 'four51k1-peer-server.onrender.com',
-        port: 443,
-        secure: true,
-        path: '/'
-      });
+      const peer = new Peer(myId || undefined, { host: host || 'four51k1-peer-server.onrender.com', port: 443, secure: true, path: '/' });
       this.peer = peer;
-      peer.on('open', id => {
-        setNetStatus(`ID: ${id} 待機中（スピンアップ完了）`);
-        if (targetId) this.callPeer(targetId);
-      });
+      peer.on('open', id => { setNetStatus(`ID: ${id} 待機中`); if (targetId) this.callPeer(targetId); });
       peer.on('connection', conn => this.bindConn(conn));
-      peer.on('error', err => {
-        setNetStatus(`Peerエラー: ${err.type || '接続失敗'}（LOCAL AI可）`);
-      });
+      peer.on('error', err => setNetStatus(`Peerエラー: ${err.type || '接続失敗'}`));
     },
     callPeer(targetId) {
       if (!this.peer || !targetId) return;
@@ -184,56 +173,38 @@
     },
     bindConn(conn) {
       this.conn = conn;
-      conn.on('open', () => {
-        this.connected = true;
-        setNetStatus(`PEER CONNECTED: ${conn.peer}（ミラー同期）`);
-      });
+      conn.on('open', () => { this.connected = true; setNetStatus(`PEER CONNECTED: ${conn.peer}`); });
       conn.on('data', data => handlePeerData(data));
-      conn.on('close', () => {
-        this.connected = false;
-        setNetStatus('PEER切断（LOCAL AI）');
-      });
+      conn.on('close', () => { this.connected = false; setNetStatus('PEER切断（LOCAL AI）'); });
     },
     disconnect() {
       if (this.conn) { try { this.conn.close(); } catch {} this.conn = null; }
       if (this.peer) { try { this.peer.destroy(); } catch {} this.peer = null; }
       this.connected = false;
     },
-    send(payload) {
-      if (this.connected && this.conn && this.conn.open) {
-        this.conn.send(payload);
-      }
-    }
+    send(payload) { if (this.connected && this.conn && this.conn.open) this.conn.send(payload); }
   };
   function setNetStatus(t) { document.getElementById('netStatus').textContent = t; }
   function handlePeerData(msg) {
     if (!running || !msg || msg.type !== 'rally_sync') return;
     const b = balls[0];
-    b.dir = 1;
-    b.x = 1 - Math.max(0.15, Math.min(0.85, msg.x ?? 0.5));
-    b.y = 0.10;
-    b.type = msg.ballType || 'normal';
-    b.speed = msg.speed || PULSE_SPEC[b.type].speed;
-    b.atk = msg.atk || PULSE_SPEC[b.type].atk;
-    b.chargeReq = !!msg.chargeReq;
-    b.curve = 0; b.caught = false;
+    b.dir = 1; b.x = 1 - Math.max(0.15, Math.min(0.85, msg.x ?? 0.5)); b.y = 0.10;
+    b.type = msg.ballType || 'normal'; b.speed = msg.speed || PULSE_SPEC[b.type].speed; b.atk = msg.atk || PULSE_SPEC[b.type].atk;
+    b.chargeReq = !!msg.chargeReq; b.curve = 0; b.caught = false;
     rallyCount++; setJudge('PEER RETURN!', '#00e5ff'); updateHud();
   }
-  document.getElementById('connectBtn').onclick = () => {
-    peerNet.connect(
-      document.getElementById('peerHost').value.trim(),
-      document.getElementById('roomCode').value.trim(),
-      document.getElementById('targetPeerId').value.trim()
-    );
-  };
+  document.getElementById('connectBtn').onclick = () => peerNet.connect(document.getElementById('peerHost').value.trim(), document.getElementById('roomCode').value.trim(), document.getElementById('targetPeerId').value.trim());
   document.getElementById('disconnectBtn').onclick = () => { peerNet.disconnect(); setNetStatus('切断（LOCAL AI）'); };
 
-  // --- Audio (BGM + SE Suite) ---
-  let audioCtx = null, noiseBuf = null, bgmTimer = 0, bgmStep = 0;
+  // --- Audio (Hype BGM with rally climax + SE) ---
+  let audioCtx = null, noiseBuf = null, masterGain = null, bgmTimer = 0, bgmStep = 0;
   function initAudio() {
     if (!audioCtx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       audioCtx = new AC();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.95;
+      masterGain.connect(audioCtx.destination);
       const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.25, audioCtx.sampleRate);
       const ch = buf.getChannelData(0);
       for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
@@ -241,46 +212,68 @@
     }
     if (audioCtx.state === 'suspended') audioCtx.resume();
   }
-  function tone(freq, dur, type = 'triangle', vol = 0.14, slideTo = 0) {
-    if (!audioCtx) return;
+  function tone(freq, dur, type = 'triangle', vol = 0.14, slideTo = 0, cutoff = 0) {
+    if (!audioCtx || !masterGain) return;
     const t = audioCtx.currentTime, o = audioCtx.createOscillator(), g = audioCtx.createGain();
     o.type = type; o.frequency.setValueAtTime(freq, t);
     if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t + dur + 0.02);
+    if (cutoff) {
+      const f = audioCtx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(cutoff, t);
+      o.connect(f); f.connect(g);
+    } else { o.connect(g); }
+    g.connect(masterGain); o.start(t); o.stop(t + dur + 0.02);
   }
   const seCatch = () => tone(520, 0.06, 'sine', 0.12, 740);
-  const seCharging = p => tone(260 + p * 480, 0.05, 'sawtooth', 0.05);
-  const seSmash = () => tone(920, 0.18, 'sawtooth', 0.2, 160);
-  const seShieldDeflect = () => tone(680, 0.14, 'triangle', 0.18, 1280);
-  const seNormalShot = () => tone(440, 0.07, 'triangle', 0.11, 580);
-  const seFallback = () => tone(280, 0.09, 'square', 0.08, 180);
-  const seMiss = () => { tone(160, 0.24, 'sawtooth', 0.22, 58); tone(310, 0.12, 'square', 0.08, 120); };
-  const seCountdown = final => final ? tone(880, 0.22, 'triangle', 0.2, 1320) : tone(520, 0.1, 'sine', 0.14);
-  const seVictory = () => { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => setTimeout(() => tone(f, 0.2, 'triangle', 0.16), i * 85)); };
-  const seDefeat = () => { [392, 349.23, 293.66, 196].forEach((f, i) => setTimeout(() => tone(f, 0.22, 'sawtooth', 0.14), i * 110)); };
+  const seCharging = p => tone(260 + p * 540, 0.05, 'sawtooth', 0.06);
+  const seSmash = () => tone(980, 0.19, 'sawtooth', 0.22, 150);
+  const seShieldDeflect = () => tone(720, 0.14, 'triangle', 0.18, 1320);
+  const seNormalShot = () => tone(460, 0.07, 'triangle', 0.12, 620);
+  const seFallback = () => tone(280, 0.09, 'square', 0.09, 180);
+  const seMiss = () => { tone(150, 0.25, 'sawtooth', 0.24, 52); tone(320, 0.12, 'square', 0.09, 120); };
+  const seCountdown = final => final ? tone(920, 0.24, 'triangle', 0.22, 1420) : tone(540, 0.11, 'sine', 0.15);
+  const seVictory = () => { [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => setTimeout(() => tone(f, 0.22, 'triangle', 0.17), i * 75)); };
+  const seDefeat = () => { [392, 349.23, 293.66, 196].forEach((f, i) => setTimeout(() => tone(f, 0.24, 'sawtooth', 0.15), i * 110)); };
 
   function tickBgm(dt) {
     if (!audioCtx || !running || countdownActive) return;
-    const stepSec = (60 / selectedStage.bpm) / 2;
+    // Rally builds climax (hype 0..1)
+    const hype = Math.min(1, rallyCount / 18);
+    const bpmNow = selectedStage.bpm * (1 + hype * 0.08);
+    const stepSec = (60 / bpmNow) / 4; // 16th-note drive
     bgmTimer += dt;
     if (bgmTimer >= stepSec) {
       bgmTimer -= stepSec;
       const t = audioCtx.currentTime;
-      if (bgmStep % 2 === 0) {
+      // 4-on-the-floor punchy kick
+      if (bgmStep % 4 === 0) {
         const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-        o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(38, t + 0.12);
-        g.gain.setValueAtTime(0.24, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
-        o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t + 0.17);
+        o.frequency.setValueAtTime(165, t); o.frequency.exponentialRampToValueAtTime(36, t + 0.13);
+        g.gain.setValueAtTime(0.32, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.17);
+        o.connect(g); g.connect(masterGain); o.start(t); o.stop(t + 0.18);
       }
-      if (noiseBuf && (bgmStep % 2 === 1 || selectedStage.id === 'truecore')) {
+      // Snare / clap on 2 & 4 beats
+      if (noiseBuf && bgmStep % 8 === 4) {
         const s = audioCtx.createBufferSource(); s.buffer = noiseBuf;
-        const f = audioCtx.createBiquadFilter(); f.type = 'highpass'; f.frequency.setValueAtTime(6800, t);
-        const g = audioCtx.createGain(); g.gain.setValueAtTime(0.04, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
-        s.connect(f); f.connect(g); g.connect(audioCtx.destination); s.start(t); s.stop(t + 0.05);
+        const bp = audioCtx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(1900, t);
+        const g = audioCtx.createGain(); g.gain.setValueAtTime(0.14, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+        s.connect(bp); bp.connect(g); g.connect(masterGain); s.start(t); s.stop(t + 0.12);
       }
-      tone(selectedStage.bass[Math.floor(bgmStep / 2) % selectedStage.bass.length], stepSec * 0.9, selectedStage.world === 'core' ? 'sawtooth' : 'triangle', 0.07);
-      tone(selectedStage.arp[bgmStep % selectedStage.arp.length], stepSec * 0.7, 'sine', 0.042);
+      // Crisp hi-hats
+      if (noiseBuf && (bgmStep % 2 === 1 || hype > 0.45)) {
+        const s = audioCtx.createBufferSource(); s.buffer = noiseBuf;
+        const hp = audioCtx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.setValueAtTime(7500, t);
+        const g = audioCtx.createGain(); g.gain.setValueAtTime(bgmStep % 4 === 2 ? 0.09 : 0.045, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
+        s.connect(hp); hp.connect(g); g.connect(masterGain); s.start(t); s.stop(t + 0.05);
+      }
+      // Pumping octave bass
+      const root = selectedStage.bass[Math.floor(bgmStep / 4) % selectedStage.bass.length];
+      const bassFreq = (bgmStep % 2 === 1 && hype > 0.25) ? root * 2 : root;
+      tone(bassFreq, stepSec * 1.1, 'sawtooth', 0.11, 0, 900 + hype * 1800);
+
+      // Lead synth opens up with hype
+      const leadFreq = selectedStage.arp[bgmStep % selectedStage.arp.length];
+      tone(leadFreq, stepSec * 0.9, hype > 0.55 ? 'sawtooth' : 'triangle', 0.055 + hype * 0.045, 0, 1600 + hype * 4200);
       bgmStep++;
     }
   }
@@ -302,9 +295,9 @@
   resize();
 
   const stars = Array.from({ length: 34 }, () => ({ x: Math.random(), y: Math.random(), z: 0.2 + Math.random() * 0.8, s: 1 + Math.random() * 2 }));
-  const MAX_HP = 100, CHARGE_REQ_SEC = 0.34;
+  const PLAYER_MAX_HP = 180, ENEMY_MAX_HP = 220, CHARGE_REQ_SEC = 0.34;
   let running = false, countdownActive = false, rafId = 0, prevTs = 0, bgScroll = 0;
-  let playerHp = MAX_HP, enemyHp = MAX_HP, rallyCount = 0, shieldStreak = 0;
+  let playerHp = PLAYER_MAX_HP, enemyHp = ENEMY_MAX_HP, rallyCount = 0, shieldStreak = 0;
   let held = [false, false, false], chargeTime = [0, 0, 0], chargeSeTick = 0;
   let judgeLabel = 'READY', judgeCol = '#ffd54f', flash = 0, flashCol = '#00e5ff', shake = 0, hitStop = 0;
   let balls = [], activePointer = null;
@@ -317,14 +310,14 @@
   const bannerSub = document.getElementById('bannerSub');
 
   document.getElementById('flipLayoutBtn').onclick = () => { leftHanded = !leftHanded; };
-  document.getElementById('retreatBtn').onclick = () => { finishMatch('RETREAT', 'ABORTED', false); };
+  document.getElementById('retreatBtn').onclick = () => { finishMatch('RETREAT', 'ABORTED'); };
   const slotToEquip = slot => leftHanded ? 2 - slot : slot;
 
   function resetBalls() {
     if (gameMode === 'buster') {
       balls = [
         { x: 0.35, y: 0.22, dir: 1, speed: PULSE_SPEC.normal.speed, atk: PULSE_SPEC.normal.atk, type: 'normal', chargeReq: false, curve: 0, caught: false },
-        { x: 0.65, y: 0.04, dir: 1, speed: PULSE_SPEC.normal.speed * 0.92, atk: PULSE_SPEC.normal.atk, type: 'normal', chargeReq: false, curve: 0, caught: false }
+        { x: 0.65, y: 0.04, dir: 1, speed: PULSE_SPEC.normal.speed * 0.96, atk: PULSE_SPEC.normal.atk, type: 'normal', chargeReq: false, curve: 0, caught: false }
       ];
     } else {
       balls = [
@@ -334,11 +327,11 @@
   }
 
   function updateHud() {
-    document.getElementById('oppLabel').textContent = peerNet.connected ? `PEER (${peerNet.conn.peer})` : `AI: ${selectedStage.name}`;
-    document.getElementById('enemyHpBar').style.width = `${Math.max(0, enemyHp / MAX_HP) * 100}%`;
-    document.getElementById('enemyHpText').textContent = `${Math.max(0, Math.round(enemyHp))} / ${MAX_HP}`;
-    document.getElementById('playerHpBar').style.width = `${Math.max(0, playerHp / MAX_HP) * 100}%`;
-    document.getElementById('playerHpText').textContent = `${Math.max(0, Math.round(playerHp))} / ${MAX_HP}`;
+    document.getElementById('oppLabel').textContent = peerNet.connected ? `PEER (${peerNet.conn.peer})` : `AI: ${selectedStage.name} LV.${Math.min(5, 1 + Math.floor(rallyCount / 5))}`;
+    document.getElementById('enemyHpBar').style.width = `${Math.max(0, enemyHp / ENEMY_MAX_HP) * 100}%`;
+    document.getElementById('enemyHpText').textContent = `${Math.max(0, Math.round(enemyHp))} / ${ENEMY_MAX_HP}`;
+    document.getElementById('playerHpBar').style.width = `${Math.max(0, playerHp / PLAYER_MAX_HP) * 100}%`;
+    document.getElementById('playerHpText').textContent = `${Math.max(0, Math.round(playerHp))} / ${PLAYER_MAX_HP}`;
     document.getElementById('modePill').textContent = gameMode === 'buster' ? 'BUSTER 2x' : 'NORMAL 1x';
     document.getElementById('rallyPill').textContent = `RALLY ${rallyCount}`;
     const jt = document.getElementById('judgeText'); jt.textContent = judgeLabel; jt.style.color = judgeCol;
@@ -351,7 +344,7 @@
 
   function startMatch() {
     initAudio();
-    playerHp = MAX_HP; enemyHp = MAX_HP; rallyCount = 0; shieldStreak = 0; bgmTimer = 0; bgmStep = 0;
+    playerHp = PLAYER_MAX_HP; enemyHp = ENEMY_MAX_HP; rallyCount = 0; shieldStreak = 0; bgmTimer = 0; bgmStep = 0;
     held = [false, false, false]; chargeTime = [0, 0, 0]; activePointer = null; hitStop = 0;
     resetBalls();
     lobby.classList.remove('active'); hud.style.display = 'block'; topControls.style.display = 'flex';
@@ -360,7 +353,7 @@
     const seq = [
       { t: '3', s: 'BATTLEFIELD LOCK' },
       { t: '2', s: 'PULSE SYNC' },
-      { t: '1', s: gameMode === 'buster' ? 'BUSTER 2-BALL MODE' : 'NORMAL RALLY MODE' },
+      { t: '1', s: gameMode === 'buster' ? 'BUSTER 2-BALL MODE' : 'NORMAL SURVIVAL' },
       { t: 'RALLY!', s: selectedStage.name }
     ];
     let i = 0;
@@ -370,19 +363,18 @@
       bannerTitle.textContent = cur.t; bannerSub.textContent = cur.s;
       seCountdown(i === seq.length - 1);
       i++;
-      if (i < seq.length) setTimeout(step, 520);
-      else setTimeout(() => { banner.classList.remove('active'); countdownActive = false; setJudge('GO!', selectedStage.theme); }, 360);
+      if (i < seq.length) setTimeout(step, 480);
+      else setTimeout(() => { banner.classList.remove('active'); countdownActive = false; setJudge('GO!', selectedStage.theme); }, 320);
     };
     step();
     cancelAnimationFrame(rafId); rafId = requestAnimationFrame(loop);
   }
 
-  function finishMatch(title, sub, isVictory) {
+  function finishMatch(title, sub) {
     running = false; countdownActive = false; cancelAnimationFrame(rafId);
     if (title === 'VICTORY') seVictory();
     else if (title === 'DEFEAT') seDefeat();
-    bannerTitle.textContent = title;
-    bannerSub.textContent = `${sub}｜RALLY ${rallyCount}`;
+    bannerTitle.textContent = title; bannerSub.textContent = `${sub}｜RALLY ${rallyCount}`;
     banner.classList.add('active');
     setTimeout(() => {
       banner.classList.remove('active');
@@ -396,11 +388,11 @@
     if (target === 'player') {
       playerHp = Math.max(0, playerHp - dmg);
       seMiss(); setJudge(`${label} -${Math.round(dmg)}`, '#ff3355', '#ff2a85', sh, hs);
-      if (playerHp <= 0) { finishMatch('DEFEAT', 'ENERGY DEPLETED', false); return true; }
+      if (playerHp <= 0) { finishMatch('DEFEAT', 'ENERGY DEPLETED'); return true; }
     } else {
       enemyHp = Math.max(0, enemyHp - dmg);
       setJudge(`OPP ${label} -${Math.round(dmg)}`, col, col, 3, 0.02);
-      if (enemyHp <= 0) { finishMatch('VICTORY', 'FIELD CLEAR', true); return true; }
+      if (enemyHp <= 0) { finishMatch('VICTORY', 'FIELD CLEAR'); return true; }
     }
     return false;
   }
@@ -421,19 +413,15 @@
     const wasSpecial = b.type !== 'normal';
     const incomingSpec = PULSE_SPEC[b.type] || PULSE_SPEC.normal;
 
-    // Incoming defense & shield heal (capped to avoid infinite heal)
     if (b.chargeReq || equipIdx === 0) {
       if (equipIdx === 0) {
         shieldStreak++;
         const healScale = shieldStreak === 1 ? 0.9 : (shieldStreak === 2 ? 0.5 : 0.25);
         const heal = Math.round(incomingSpec.missDmg * healScale);
-        playerHp = Math.min(MAX_HP, playerHp + heal);
-        seShieldDeflect();
-        setJudge(`GUARD +${heal}`, '#38bdf8', '#38bdf8', 5, 0.03);
+        playerHp = Math.min(PLAYER_MAX_HP, playerHp + heal);
+        seShieldDeflect(); setJudge(`GUARD +${heal}`, '#38bdf8', '#38bdf8', 5, 0.03);
       } else if (chargeCompleted) {
-        shieldStreak = 0;
-        seSmash();
-        setJudge('SMASH PARRY!', '#ffd54f', '#ffd54f', 7, 0.04);
+        shieldStreak = 0; seSmash(); setJudge('SMASH PARRY!', '#ffd54f', '#ffd54f', 7, 0.04);
       } else {
         shieldStreak = 0;
         if (applyDamage('player', Math.round(incomingSpec.missDmg * 0.65), 'CHARGE FAIL', '#ff3355', 9, 0.06)) return;
@@ -446,14 +434,14 @@
       }
     }
 
-    // Outgoing ball selection (spec v1.7: normal=12, wave=26, shield=6)
-    let outType = 'normal', outSpeed = PULSE_SPEC.normal.speed, outAtk = PULSE_SPEC.normal.atk, chargeReq = false, curve = 0;
+    const ramp = 1 + Math.min(0.45, rallyCount * 0.025);
+    let outType = 'normal', outSpeed = PULSE_SPEC.normal.speed * ramp, outAtk = PULSE_SPEC.normal.atk, chargeReq = false, curve = 0;
     if (!wasSpecial && equipIdx === 1 && chargeCompleted) {
-      outType = 'wave'; outSpeed = PULSE_SPEC.wave.speed; outAtk = PULSE_SPEC.wave.atk; chargeReq = true;
+      outType = 'wave'; outSpeed = PULSE_SPEC.wave.speed * Math.min(1.25, ramp); outAtk = PULSE_SPEC.wave.atk; chargeReq = true;
       seSmash(); setJudge('WAVE SMASH (26)!', '#ffd54f', '#ffd54f', 8, 0.05);
     } else if (!wasSpecial && equipIdx === 0) {
       outType = 'shield'; outSpeed = PULSE_SPEC.shield.speed; outAtk = PULSE_SPEC.shield.atk; chargeReq = true;
-      curve = (Math.random() < 0.5 ? -1 : 1) * 0.44;
+      curve = (Math.random() < 0.5 ? -1 : 1) * 0.46;
       seShieldDeflect(); setJudge('SHIELD CURVE (6)!', '#38bdf8', '#38bdf8', 5, 0.02);
     } else {
       if (equipIdx === 1 && !chargeCompleted) { seFallback(); setJudge('FALLBACK -> NORMAL (12)', '#cbd5e1'); }
@@ -519,21 +507,28 @@
   canvas.addEventListener('pointerup', releasePtr);
   canvas.addEventListener('pointercancel', releasePtr);
 
+  // Tougher AI: counters waves aggressively, heals on shield, ramps speed with rally
   function aiReturn(b) {
     rallyCount++;
     const wasSpecial = b.type !== 'normal';
+    const ramp = 1 + Math.min(0.55, rallyCount * 0.03);
     const roll = Math.random();
-    if (!wasSpecial && roll > selectedStage.aiSkill * 0.68) {
-      const isWave = Math.random() < 0.55;
-      if (isWave) {
-        if (applyDamage('enemy', 10, 'WAVE', '#ffd54f', 4, 0.02)) return;
-        Object.assign(b, { x: 0.5, y: 0.08, dir: 1, speed: PULSE_SPEC.wave.speed * 0.92, atk: PULSE_SPEC.wave.atk, type: 'wave', chargeReq: true, curve: 0, caught: false });
+
+    if (b.type === 'wave' && roll < selectedStage.aiSkill) {
+      // AI smashes back a fast wave!
+      Object.assign(b, { x: 0.5, y: 0.08, dir: 1, speed: PULSE_SPEC.wave.speed * Math.min(1.3, ramp), atk: PULSE_SPEC.wave.atk, type: 'wave', chargeReq: true, curve: 0, caught: false });
+      setJudge('AI WAVE COUNTER!', '#ff9100', '#ff2a85', 5);
+    } else if (!wasSpecial && roll < selectedStage.aiSkill * 0.72) {
+      if (Math.random() < 0.62) {
+        Object.assign(b, { x: 0.35 + Math.random() * 0.3, y: 0.08, dir: 1, speed: PULSE_SPEC.wave.speed * Math.min(1.22, ramp), atk: PULSE_SPEC.wave.atk, type: 'wave', chargeReq: true, curve: 0, caught: false });
+        setJudge('AI SMASH!', '#ffd54f');
       } else {
-        enemyHp = Math.min(MAX_HP, enemyHp + 8);
-        Object.assign(b, { x: 0.25, y: 0.08, dir: 1, speed: PULSE_SPEC.shield.speed, atk: PULSE_SPEC.shield.atk, type: 'shield', chargeReq: true, curve: 0.35, caught: false });
+        enemyHp = Math.min(ENEMY_MAX_HP, enemyHp + 14);
+        Object.assign(b, { x: 0.25, y: 0.08, dir: 1, speed: PULSE_SPEC.shield.speed, atk: PULSE_SPEC.shield.atk, type: 'shield', chargeReq: true, curve: 0.42, caught: false });
+        setJudge('AI SHIELD +14', '#38bdf8');
       }
     } else {
-      Object.assign(b, { x: 0.25 + Math.random() * 0.5, y: 0.08, dir: 1, speed: PULSE_SPEC.normal.speed, atk: PULSE_SPEC.normal.atk, type: 'normal', chargeReq: false, curve: 0, caught: false });
+      Object.assign(b, { x: 0.2 + Math.random() * 0.6, y: 0.08, dir: 1, speed: PULSE_SPEC.normal.speed * ramp, atk: PULSE_SPEC.normal.atk, type: 'normal', chargeReq: false, curve: 0, caught: false });
     }
     updateHud();
   }
@@ -542,9 +537,9 @@
     const grad = ctx.createLinearGradient(0, 0, 0, H);
     grad.addColorStop(0, selectedStage.bgTop); grad.addColorStop(1, selectedStage.bgBot);
     ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
-    bgScroll = (bgScroll + dt * (selectedStage.world === 'dash' ? 0.9 : (selectedStage.world === 'core' ? 1.3 : 0.35))) % 1;
+    bgScroll = (bgScroll + dt * (selectedStage.world === 'dash' ? 1.05 : (selectedStage.world === 'core' ? 1.45 : 0.45))) % 1;
     for (const s of stars) {
-      s.y = (s.y + dt * s.z * (selectedStage.world === 'dash' ? 1.2 : 0.4)) % 1;
+      s.y = (s.y + dt * s.z * (selectedStage.world === 'dash' ? 1.3 : 0.45)) % 1;
       const sx = s.x * W, sy = s.y * H;
       ctx.fillStyle = selectedStage.world === 'nebula' ? 'rgba(255,225,150,0.65)' : 'rgba(200,240,255,0.6)';
       if (selectedStage.world === 'dash') ctx.fillRect(sx, sy, s.s * 0.7, s.s * 12);
@@ -583,7 +578,7 @@
       for (const b of balls) {
         if (b.caught) continue;
         b.y += b.dir * b.speed * dt;
-        const curveOffset = b.curve ? Math.sin(b.y * Math.PI) * b.curve * dt : Math.sin(b.y * Math.PI * 2) * 0.12 * dt;
+        const curveOffset = b.curve ? Math.sin(b.y * Math.PI) * b.curve * dt : Math.sin(b.y * Math.PI * 2) * 0.14 * dt;
         b.x = Math.max(0.15, Math.min(0.85, b.x + curveOffset));
 
         if (b.dir === 1 && b.y > 1.08) {
@@ -612,7 +607,7 @@
     ctx.strokeStyle = 'rgba(255,213,79,0.6)'; ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.moveTo(W * 0.08, hitY); ctx.lineTo(W * 0.92, hitY); ctx.stroke();
 
-    const ex = W * (0.5 + Math.sin(ts * 0.002) * 0.18);
+    const ex = W * (0.5 + Math.sin(ts * 0.0024) * 0.22);
     ctx.strokeStyle = selectedStage.theme; ctx.lineWidth = 2.6;
     ctx.beginPath(); ctx.arc(ex, oppY, 24, 0, Math.PI * 2); ctx.stroke();
 
