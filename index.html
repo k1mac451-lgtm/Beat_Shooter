@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Beat Shooter 2 v1.9 (Color Unification + 2-Stage Charge & Burst)</title>
+<title>Beat Shooter 2 v2.0 (Wave Aura, Mini Radar, Mecha & KO Finish)</title>
 <style>
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #03050d; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; touch-action: none; color: #fff; }
@@ -77,9 +77,9 @@
 
   <section id="lobbyScreen" class="screen active">
     <div class="hero">
-      <div class="badge">v1.9 2-STAGE CHARGE &amp; BURST</div>
+      <div class="badge">v2.0 MAJOR UPDATE</div>
       <div class="logo">BEAT SHOOTER 2</div>
-      <div class="tagline">色統一：赤=NORMAL / 水色=SHIELD / 黄=WAVE<br>1周目離し=フォールバック / 2周目=20・25・30 / 超過=自爆30</div>
+      <div class="tagline">波動砲フォースオーラ＆ビーム残像 / 常設ミニ俯瞰レーダー<br>機動メカ造形 / KO決着スロー＆俯瞰フィニッシュ演出</div>
     </div>
 
     <div class="box">
@@ -90,7 +90,7 @@
       </div>
       <div class="legend">
         <span style="color:#38bdf8;">● SHIELD（ロブ回復）</span>
-        <span style="color:#ffd54f;">● WAVE（2段必殺）</span>
+        <span style="color:#ffd54f;">● WAVE（波動砲必殺）</span>
         <span style="color:#ff2a85;">● NORMAL（基準）</span>
       </div>
     </div>
@@ -114,14 +114,13 @@
       <div class="status" id="netStatus">モード: LOCAL AI（PeerServer未接続・待機可）</div>
     </div>
 
-    <button class="btn btn-primary" id="startBtn">出撃する（v1.9）</button>
+    <button class="btn btn-primary" id="startBtn">出撃する（v2.0）</button>
   </section>
 </div>
 
 <script>
 (() => {
-  // Unified Color Spec (v1.8/v1.9)
-  // normal = red/magenta (#ff2a85), shield = cyan (#38bdf8), wave = yellow/gold (#ffd54f)
+  // Unified Color Spec (v2.0)
   const PULSE_COLORS = {
     normal: '#ff2a85',
     shield: '#38bdf8',
@@ -134,9 +133,8 @@
     shield: { atk:  6, missDmg: 20, speed: 0.62 }
   };
 
-  // 2-Stage Charge Timings
-  const CHARGE_STAGE1_SEC = 0.36; // 0 -> 1.0 (Standby; release here = fallback Normal)
-  const CHARGE_STAGE2_SEC = 0.54; // 1.0 -> 2.0 (Active Wave window; > 2.0 = BURST self-damage 30)
+  const CHARGE_STAGE1_SEC = 0.36;
+  const CHARGE_STAGE2_SEC = 0.54;
   const BURST_DMG = 30;
 
   const STAGES = [
@@ -209,13 +207,13 @@
     const b = balls[0];
     b.dir = 1; b.x = 1 - Math.max(0.15, Math.min(0.85, msg.x ?? 0.5)); b.y = 0.10;
     b.type = msg.ballType || 'normal'; b.speed = msg.speed || PULSE_SPEC[b.type].speed; b.atk = msg.atk || PULSE_SPEC[b.type].atk;
-    b.chargeReq = !!msg.chargeReq; b.curve = 0; b.caught = false;
+    b.chargeReq = !!msg.chargeReq; b.curve = 0; b.caught = false; b.trail = [];
     rallyCount++; setJudge('PEER RETURN!', '#00e5ff'); updateHud();
   }
   document.getElementById('connectBtn').onclick = () => peerNet.connect(document.getElementById('peerHost').value.trim(), document.getElementById('roomCode').value.trim(), document.getElementById('targetPeerId').value.trim());
   document.getElementById('disconnectBtn').onclick = () => { peerNet.disconnect(); setNetStatus('切断（LOCAL AI）'); };
 
-  // --- Audio (Hype BGM + 2-Stage Charge / Burst SE) ---
+  // --- Audio ---
   let audioCtx = null, noiseBuf = null, masterGain = null, bgmTimer = 0, bgmStep = 0;
   function initAudio() {
     if (!audioCtx) {
@@ -244,21 +242,22 @@
     g.connect(masterGain); o.start(t); o.stop(t + dur + 0.02);
   }
   const seCatch = () => tone(520, 0.06, 'sine', 0.12, 740);
-  const seStandbyReady = () => { tone(784, 0.08, 'triangle', 0.15, 1046.5); };
-  const seCharging = (stage2, p) => tone(stage2 ? 520 + p * 540 : 260 + p * 260, 0.045, stage2 ? 'square' : 'sawtooth', stage2 ? 0.065 : 0.045);
-  const seDangerTick = () => tone(1180, 0.04, 'square', 0.08, 880);
+  const seStandbyReady = () => tone(784, 0.09, 'triangle', 0.16, 1174.66);
+  const seCharging = (stage2, p) => tone(stage2 ? 520 + p * 560 : 260 + p * 260, 0.045, stage2 ? 'square' : 'sawtooth', stage2 ? 0.065 : 0.045);
+  const seDangerTick = () => tone(1220, 0.04, 'square', 0.085, 860);
   const seBurst = () => { tone(180, 0.36, 'sawtooth', 0.28, 38); tone(95, 0.32, 'square', 0.22, 28); };
-  const seSmash = () => tone(980, 0.19, 'sawtooth', 0.22, 150);
+  const seWaveFire = () => { tone(240, 0.26, 'sawtooth', 0.24, 1280); tone(1020, 0.24, 'triangle', 0.18, 180); };
   const seShieldDeflect = () => tone(720, 0.14, 'triangle', 0.18, 1320);
   const seNormalShot = () => tone(460, 0.07, 'triangle', 0.12, 620);
   const seFallback = () => tone(280, 0.09, 'square', 0.09, 180);
   const seMiss = () => { tone(150, 0.25, 'sawtooth', 0.24, 52); tone(320, 0.12, 'square', 0.09, 120); };
   const seCountdown = final => final ? tone(920, 0.24, 'triangle', 0.22, 1420) : tone(540, 0.11, 'sine', 0.15);
+  const seKoBoom = () => { tone(140, 0.55, 'sawtooth', 0.32, 32); tone(620, 0.3, 'square', 0.18, 90); };
   const seVictory = () => { [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => setTimeout(() => tone(f, 0.22, 'triangle', 0.17), i * 75)); };
   const seDefeat = () => { [392, 349.23, 293.66, 196].forEach((f, i) => setTimeout(() => tone(f, 0.24, 'sawtooth', 0.15), i * 110)); };
 
   function tickBgm(dt) {
-    if (!audioCtx || !running || countdownActive) return;
+    if (!audioCtx || !running || countdownActive || koSeq) return;
     const hype = Math.min(1, rallyCount / 18);
     const bpmNow = selectedStage.bpm * (1 + hype * 0.08);
     const stepSec = (60 / bpmNow) / 4;
@@ -309,13 +308,17 @@
   window.addEventListener('resize', resize);
   resize();
 
-  const stars = Array.from({ length: 34 }, () => ({ x: Math.random(), y: Math.random(), z: 0.2 + Math.random() * 0.8, s: 1 + Math.random() * 2 }));
+  const stars = Array.from({ length: 36 }, () => ({ x: Math.random(), y: Math.random(), z: 0.2 + Math.random() * 0.8, s: 1 + Math.random() * 2 }));
   const PLAYER_MAX_HP = 180, ENEMY_MAX_HP = 220;
   let running = false, countdownActive = false, rafId = 0, prevTs = 0, bgScroll = 0;
   let playerHp = PLAYER_MAX_HP, enemyHp = ENEMY_MAX_HP, rallyCount = 0, shieldStreak = 0;
   let held = [false, false, false], chargeTime = [0, 0, 0], chargeSeTick = 0, standbyNotified = false;
   let judgeLabel = 'READY', judgeCol = '#ffd54f', flash = 0, flashCol = '#00e5ff', shake = 0, hitStop = 0;
   let balls = [], activePointer = null;
+  let enemyX = 0.5, enemyTilt = 0, enemyHitFlash = 0;
+  let waveBeams = [], sparks = [];
+  // KO cinematic top-down finish sequence
+  let koSeq = null; // { timer, duration, win, lastShotColor, startX, hitX, trail, shards }
 
   const hud = document.getElementById('hud');
   const topControls = document.getElementById('topControls');
@@ -325,19 +328,27 @@
   const bannerSub = document.getElementById('bannerSub');
 
   document.getElementById('flipLayoutBtn').onclick = () => { leftHanded = !leftHanded; };
-  document.getElementById('retreatBtn').onclick = () => { finishMatch('RETREAT', 'ABORTED'); };
+  document.getElementById('retreatBtn').onclick = () => { if (!koSeq) finishMatch('RETREAT', 'ABORTED'); };
   const slotToEquip = slot => leftHanded ? 2 - slot : slot;
 
   function resetBalls() {
     if (gameMode === 'buster') {
       balls = [
-        { x: 0.35, y: 0.22, dir: 1, speed: PULSE_SPEC.normal.speed, atk: PULSE_SPEC.normal.atk, type: 'normal', chargeReq: false, curve: 0, caught: false },
-        { x: 0.65, y: 0.04, dir: 1, speed: PULSE_SPEC.normal.speed * 0.96, atk: PULSE_SPEC.normal.atk, type: 'normal', chargeReq: false, curve: 0, caught: false }
+        { x: 0.35, y: 0.22, dir: 1, speed: PULSE_SPEC.normal.speed, atk: PULSE_SPEC.normal.atk, type: 'normal', chargeReq: false, curve: 0, caught: false, trail: [] },
+        { x: 0.65, y: 0.04, dir: 1, speed: PULSE_SPEC.normal.speed * 0.96, atk: PULSE_SPEC.normal.atk, type: 'normal', chargeReq: false, curve: 0, caught: false, trail: [] }
       ];
     } else {
       balls = [
-        { x: 0.5, y: 0.14, dir: 1, speed: PULSE_SPEC.normal.speed, atk: PULSE_SPEC.normal.atk, type: 'normal', chargeReq: false, curve: 0, caught: false }
+        { x: 0.5, y: 0.14, dir: 1, speed: PULSE_SPEC.normal.speed, atk: PULSE_SPEC.normal.atk, type: 'normal', chargeReq: false, curve: 0, caught: false, trail: [] }
       ];
+    }
+  }
+
+  function spawnSparks(x, y, col, count = 14) {
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 80 + Math.random() * 220;
+      sparks.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: 0.25 + Math.random() * 0.3, maxLife: 0.55, col, r: 2 + Math.random() * 3 });
     }
   }
 
@@ -361,6 +372,7 @@
     initAudio();
     playerHp = PLAYER_MAX_HP; enemyHp = ENEMY_MAX_HP; rallyCount = 0; shieldStreak = 0; bgmTimer = 0; bgmStep = 0;
     held = [false, false, false]; chargeTime = [0, 0, 0]; activePointer = null; hitStop = 0; standbyNotified = false;
+    waveBeams = []; sparks = []; koSeq = null; enemyTilt = 0; enemyHitFlash = 0;
     resetBalls();
     lobby.classList.remove('active'); hud.style.display = 'block'; topControls.style.display = 'flex';
     running = true; countdownActive = true; prevTs = 0;
@@ -385,8 +397,27 @@
     cancelAnimationFrame(rafId); rafId = requestAnimationFrame(loop);
   }
 
+  function startKoCinematic(win, lastBall) {
+    seKoBoom();
+    const shards = Array.from({ length: 24 }, () => {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 60 + Math.random() * 210;
+      return { x: 0, y: 0, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 10, sz: 4 + Math.random() * 9, col: win ? selectedStage.theme : '#ff2a85' };
+    });
+    koSeq = {
+      timer: 0,
+      duration: 1.35,
+      win,
+      lastCol: lastBall ? (PULSE_COLORS[lastBall.type] || PULSE_COLORS.wave) : PULSE_COLORS.wave,
+      startX: lastBall && lastBall.trail.length ? lastBall.trail[0].x : 0.5,
+      hitX: enemyX,
+      shards
+    };
+    topControls.style.display = 'none';
+  }
+
   function finishMatch(title, sub) {
-    running = false; countdownActive = false; cancelAnimationFrame(rafId);
+    running = false; countdownActive = false; koSeq = null; cancelAnimationFrame(rafId);
     if (title === 'VICTORY') seVictory();
     else if (title === 'DEFEAT') seDefeat();
     bannerTitle.textContent = title; bannerSub.textContent = `${sub}｜RALLY ${rallyCount}`;
@@ -399,15 +430,18 @@
     }, 1500);
   }
 
-  function applyDamage(target, dmg, label, col, sh = 6, hs = 0.04) {
+  function applyDamage(target, dmg, label, col, sh = 6, hs = 0.04, sourceBall = null) {
     if (target === 'player') {
       playerHp = Math.max(0, playerHp - dmg);
       seMiss(); setJudge(`${label} -${Math.round(dmg)}`, '#ff3355', '#ff2a85', sh, hs);
-      if (playerHp <= 0) { finishMatch('DEFEAT', 'ENERGY DEPLETED'); return true; }
+      if (playerHp <= 0) { startKoCinematic(false, sourceBall); return true; }
     } else {
       enemyHp = Math.max(0, enemyHp - dmg);
-      setJudge(`OPP ${label} -${Math.round(dmg)}`, col, col, 3, 0.02);
-      if (enemyHp <= 0) { finishMatch('VICTORY', 'FIELD CLEAR'); return true; }
+      enemyHitFlash = 0.35;
+      enemyTilt = (Math.random() < 0.5 ? -1 : 1) * 0.28;
+      spawnSparks(W * enemyX, oppY, col, dmg >= 25 ? 22 : 12);
+      setJudge(`OPP ${label} -${Math.round(dmg)}`, col, col, dmg >= 25 ? 8 : 4, 0.02);
+      if (enemyHp <= 0) { startKoCinematic(true, sourceBall); return true; }
     }
     return false;
   }
@@ -422,12 +456,6 @@
   }
   const getCaughtBall = () => balls.find(b => b.caught) || null;
 
-  // Evaluate 2-stage charge power:
-  // Stage 1 (0..CHARGE_STAGE1_SEC) -> fallback Normal (12)
-  // Stage 2 (0..1.0 normalized within stage 2):
-  //   0.00..0.55 -> 20
-  //   0.55..0.82 -> 25
-  //   0.82..1.00 -> 30 (MAX / Vita!)
   function evalWaveCharge(tSec) {
     if (tSec < CHARGE_STAGE1_SEC) return { ok: false, atk: 12, label: 'FALLBACK -> NORMAL (12)' };
     const p2 = (tSec - CHARGE_STAGE1_SEC) / CHARGE_STAGE2_SEC;
@@ -442,17 +470,18 @@
     activePointer = null;
     standbyNotified = false;
     seBurst();
+    spawnSparks(W * 0.5, hitY, '#ff2a85', 24);
     playerHp = Math.max(0, playerHp - BURST_DMG);
     setJudge(`CHARGE BURST! SELF -${BURST_DMG}`, '#ff2a85', '#ff2a85', 14, 0.08);
-    if (playerHp <= 0) { finishMatch('DEFEAT', 'OVERHEAT BURST'); return; }
-    // Ball resets as a weak normal return
-    Object.assign(b, { dir: -1, y: 0.90, x: 0.5, type: 'normal', speed: PULSE_SPEC.normal.speed * 0.9, atk: PULSE_SPEC.normal.atk, chargeReq: false, curve: 0, caught: false });
+    if (playerHp <= 0) { startKoCinematic(false, b); return; }
+    Object.assign(b, { dir: -1, y: 0.90, x: 0.5, type: 'normal', speed: PULSE_SPEC.normal.speed * 0.9, atk: PULSE_SPEC.normal.atk, chargeReq: false, curve: 0, caught: false, trail: [] });
     updateHud();
   }
 
   function launchBall(b, equipIdx, waveEval = null) {
     rallyCount++;
     b.caught = false;
+    b.trail = [];
     standbyNotified = false;
     const wasSpecial = b.type !== 'normal';
     const incomingSpec = PULSE_SPEC[b.type] || PULSE_SPEC.normal;
@@ -466,24 +495,30 @@
         playerHp = Math.min(PLAYER_MAX_HP, playerHp + heal);
         seShieldDeflect(); setJudge(`SHIELD LOB +${heal}`, PULSE_COLORS.shield, PULSE_COLORS.shield, 5, 0.03);
       } else if (waveOk) {
-        shieldStreak = 0; seSmash(); setJudge(`SMASH PARRY!`, PULSE_COLORS.wave, PULSE_COLORS.wave, 7, 0.04);
+        shieldStreak = 0; seWaveFire(); setJudge('WAVE PARRY!', PULSE_COLORS.wave, PULSE_COLORS.wave, 7, 0.04);
       } else {
         shieldStreak = 0;
-        if (applyDamage('player', Math.round(incomingSpec.missDmg * 0.65), 'CHARGE FAIL', '#ff3355', 9, 0.06)) return;
+        if (applyDamage('player', Math.round(incomingSpec.missDmg * 0.65), 'CHARGE FAIL', '#ff3355', 9, 0.06, b)) return;
       }
     } else {
       shieldStreak = 0;
       if (equipIdx === 2) {
         const graze = Math.round(incomingSpec.missDmg * 0.2);
-        if (graze > 0 && applyDamage('player', graze, 'GRAZE', '#94a3b8', 2, 0.01)) return;
+        if (graze > 0 && applyDamage('player', graze, 'GRAZE', '#94a3b8', 2, 0.01, b)) return;
       }
     }
 
     const ramp = 1 + Math.min(0.45, rallyCount * 0.025);
     let outType = 'normal', outSpeed = PULSE_SPEC.normal.speed * ramp, outAtk = PULSE_SPEC.normal.atk, chargeReq = false, curve = 0;
+    const outX = 0.25 + equipIdx * 0.25;
+
     if (!wasSpecial && equipIdx === 1 && waveOk) {
       outType = 'wave'; outSpeed = PULSE_SPEC.wave.speed * Math.min(1.25, ramp); outAtk = waveEval.atk; chargeReq = true;
-      seSmash(); setJudge(waveEval.label, PULSE_COLORS.wave, PULSE_COLORS.wave, waveEval.atk === 30 ? 10 : 7, 0.05);
+      seWaveFire();
+      // Wave Cannon Beam Afterimage!
+      waveBeams.push({ x1: W * 0.5, y1: hitY, x2: W * enemyX, y2: oppY, life: 0.34, maxLife: 0.34, col: waveEval.atk === 30 ? '#fff59d' : PULSE_COLORS.wave, width: waveEval.atk === 30 ? 28 : 18 });
+      spawnSparks(W * 0.5, hitY, PULSE_COLORS.wave, 18);
+      setJudge(waveEval.label, PULSE_COLORS.wave, PULSE_COLORS.wave, waveEval.atk === 30 ? 11 : 7, 0.04);
     } else if (!wasSpecial && equipIdx === 0) {
       outType = 'shield'; outSpeed = PULSE_SPEC.shield.speed; outAtk = PULSE_SPEC.shield.atk; chargeReq = true;
       curve = (Math.random() < 0.5 ? -1 : 1) * 0.46;
@@ -493,7 +528,6 @@
       else { seNormalShot(); setJudge(wasSpecial ? 'RESET -> NORMAL (12)' : 'NORMAL (12)', PULSE_COLORS.normal); }
     }
 
-    const outX = 0.25 + equipIdx * 0.25;
     b.dir = -1; b.y = 0.92; b.type = outType; b.speed = outSpeed; b.atk = outAtk; b.chargeReq = chargeReq; b.curve = curve; b.x = outX;
     peerNet.send({ type: 'rally_sync', seq: ++peerNet.seq, x: outX, ballType: outType, speed: outSpeed, atk: outAtk, chargeReq });
     updateHud();
@@ -508,7 +542,7 @@
   }
 
   canvas.addEventListener('pointerdown', e => {
-    e.preventDefault(); if (!running || countdownActive) return;
+    e.preventDefault(); if (!running || countdownActive || koSeq) return;
     const r = canvas.getBoundingClientRect();
     const y = e.clientY - r.top;
     if (y > padBot) return;
@@ -528,7 +562,7 @@
   }, { passive: false });
 
   canvas.addEventListener('pointermove', e => {
-    if (!running || countdownActive || !activePointer || activePointer.id !== e.pointerId) return;
+    if (!running || countdownActive || koSeq || !activePointer || activePointer.id !== e.pointerId) return;
     const y = e.clientY - canvas.getBoundingClientRect().top;
     if (!activePointer.triggeredFlick && activePointer.startY - y > 36) {
       activePointer.triggeredFlick = true;
@@ -546,7 +580,7 @@
     const waveEval = evalWaveCharge(chargeTime[1]);
     activePointer = null;
     const caught = getCaughtBall();
-    if (!flicked && caught) {
+    if (!flicked && caught && !koSeq) {
       launchBall(caught, equipIdx === 1 && waveEval.ok ? 1 : 2, waveEval);
     }
     held = [false, false, false];
@@ -559,21 +593,20 @@
     const wasSpecial = b.type !== 'normal';
     const ramp = 1 + Math.min(0.55, rallyCount * 0.03);
     const roll = Math.random();
-
+    b.trail = [];
     if (b.type === 'wave' && roll < selectedStage.aiSkill) {
-      Object.assign(b, { x: 0.5, y: 0.08, dir: 1, speed: PULSE_SPEC.wave.speed * Math.min(1.3, ramp), atk: 25, type: 'wave', chargeReq: true, curve: 0, caught: false });
+      Object.assign(b, { x: enemyX, y: 0.08, dir: 1, speed: PULSE_SPEC.wave.speed * Math.min(1.3, ramp), atk: 25, type: 'wave', chargeReq: true, curve: 0, caught: false });
       setJudge('AI WAVE COUNTER!', '#ff9100', PULSE_COLORS.normal, 5);
     } else if (b.type === 'shield' && roll < selectedStage.aiSkill * 0.85) {
-      // Risk of sharp smash punish on slow shield lob!
-      Object.assign(b, { x: 0.5, y: 0.08, dir: 1, speed: PULSE_SPEC.wave.speed * Math.min(1.25, ramp), atk: 30, type: 'wave', chargeReq: true, curve: 0, caught: false });
+      Object.assign(b, { x: enemyX, y: 0.08, dir: 1, speed: PULSE_SPEC.wave.speed * Math.min(1.25, ramp), atk: 30, type: 'wave', chargeReq: true, curve: 0, caught: false });
       setJudge('AI LOB PUNISH!', PULSE_COLORS.wave, PULSE_COLORS.normal, 6);
     } else if (!wasSpecial && roll < selectedStage.aiSkill * 0.72) {
       if (Math.random() < 0.62) {
-        Object.assign(b, { x: 0.35 + Math.random() * 0.3, y: 0.08, dir: 1, speed: PULSE_SPEC.wave.speed * Math.min(1.22, ramp), atk: 25, type: 'wave', chargeReq: true, curve: 0, caught: false });
+        Object.assign(b, { x: enemyX, y: 0.08, dir: 1, speed: PULSE_SPEC.wave.speed * Math.min(1.22, ramp), atk: 25, type: 'wave', chargeReq: true, curve: 0, caught: false });
         setJudge('AI SMASH!', PULSE_COLORS.wave);
       } else {
         enemyHp = Math.min(ENEMY_MAX_HP, enemyHp + 14);
-        Object.assign(b, { x: 0.25, y: 0.08, dir: 1, speed: PULSE_SPEC.shield.speed, atk: PULSE_SPEC.shield.atk, type: 'shield', chargeReq: true, curve: 0.42, caught: false });
+        Object.assign(b, { x: enemyX, y: 0.08, dir: 1, speed: PULSE_SPEC.shield.speed, atk: PULSE_SPEC.shield.atk, type: 'shield', chargeReq: true, curve: 0.42, caught: false });
         setJudge('AI SHIELD +14', PULSE_COLORS.shield);
       }
     } else {
@@ -602,6 +635,162 @@
     }
   }
 
+  // Draw Rival as a Stylized Mobile Mecha Silhouette
+  function drawEnemyMecha(cx, cy, scale = 1, tilt = 0, hitFlash = 0) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(tilt);
+    ctx.scale(scale, scale);
+
+    // Thruster glow
+    ctx.fillStyle = 'rgba(0,229,255,0.35)';
+    ctx.beginPath(); ctx.arc(-22, 12, 7, 0, Math.PI * 2); ctx.arc(22, 12, 7, 0, Math.PI * 2); ctx.fill();
+
+    // Shoulder armor wings
+    ctx.fillStyle = hitFlash > 0 ? '#ffffff' : '#18243c';
+    ctx.strokeStyle = hitFlash > 0 ? '#ff2a85' : selectedStage.theme;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-34, -8); ctx.lineTo(-14, -18); ctx.lineTo(-12, 8); ctx.lineTo(-28, 12); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(34, -8); ctx.lineTo(14, -18); ctx.lineTo(12, 8); ctx.lineTo(28, 12); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+
+    // Core torso
+    ctx.fillStyle = hitFlash > 0 ? '#ff99c2' : '#0f172a';
+    ctx.beginPath();
+    ctx.moveTo(0, -22); ctx.lineTo(18, -8); ctx.lineTo(13, 14); ctx.lineTo(0, 20); ctx.lineTo(-13, 14); ctx.lineTo(-18, -8); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+
+    // Glowing Visor
+    ctx.fillStyle = hitFlash > 0 ? '#ff2a85' : '#00e5ff';
+    ctx.beginPath();
+    ctx.moveTo(-11, -7); ctx.lineTo(11, -7); ctx.lineTo(7, -1); ctx.lineTo(-7, -1); ctx.closePath();
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  // Always-on Cockpit Mini Top-Down Radar Wipe
+  function drawMiniRadar() {
+    const rw = 68, rh = 86;
+    const rx = 12, ry = padTop - rh - 12;
+    ctx.save();
+    ctx.fillStyle = 'rgba(6,12,26,0.72)';
+    ctx.strokeStyle = 'rgba(148,163,184,0.45)';
+    ctx.lineWidth = 1.2;
+    ctx.fillRect(rx, ry, rw, rh);
+    ctx.strokeRect(rx, ry, rw, rh);
+
+    // Center dashed line
+    ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+    ctx.beginPath(); ctx.moveTo(rx + 4, ry + rh / 2); ctx.lineTo(rx + rw - 4, ry + rh / 2); ctx.stroke();
+
+    // Label
+    ctx.fillStyle = 'rgba(226,232,240,0.65)';
+    ctx.font = '700 7px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('RADAR', rx + 4, ry + 9);
+
+    // Enemy mecha dot
+    ctx.fillStyle = selectedStage.theme;
+    ctx.fillRect(rx + rw * enemyX - 4, ry + 11, 8, 5);
+
+    // Player dot
+    ctx.fillStyle = '#00e5ff';
+    ctx.beginPath(); ctx.arc(rx + rw * 0.5, ry + rh - 10, 3.5, 0, Math.PI * 2); ctx.fill();
+
+    // Balls + trails
+    for (const b of balls) {
+      const bx = rx + 6 + (rw - 12) * b.x;
+      const by = ry + 14 + (rh - 26) * Math.max(0, Math.min(1, b.y));
+      const col = PULSE_COLORS[b.type] || PULSE_COLORS.normal;
+      if (b.trail.length > 1) {
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 1;
+        ctx.globalAlpha = 0.55;
+        ctx.beginPath();
+        b.trail.forEach((pt, idx) => {
+          const tx = rx + 6 + (rw - 12) * pt.x;
+          const ty = ry + 14 + (rh - 26) * Math.max(0, Math.min(1, pt.y));
+          if (idx === 0) ctx.moveTo(tx, ty); else ctx.lineTo(tx, ty);
+        });
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.arc(bx, by, b.type === 'wave' ? 3.5 : 2.6, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // Cinematic Top-Down KO Finish Overlay
+  function drawKoCinematic(dt) {
+    koSeq.timer += dt;
+    const p = Math.min(1, koSeq.timer / koSeq.duration);
+    ctx.save();
+    ctx.fillStyle = `rgba(3,5,13,${0.78 * Math.min(1, p * 2)})`;
+    ctx.fillRect(0, 0, W, H);
+
+    // Top-down slanted tactical grid zooming in
+    const cx = W * 0.5, cy = H * 0.44;
+    ctx.save();
+    ctx.translate(cx, cy);
+    const zoom = 1 + p * 0.55;
+    ctx.scale(zoom, zoom * 0.72);
+    ctx.strokeStyle = koSeq.win ? 'rgba(0,229,255,0.35)' : 'rgba(255,42,133,0.4)';
+    ctx.lineWidth = 1.5;
+    for (let g = -180; g <= 180; g += 45) {
+      ctx.beginPath(); ctx.moveTo(g, -180); ctx.lineTo(g, 180); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-180, g); ctx.lineTo(180, g); ctx.stroke();
+    }
+    ctx.restore();
+
+    // Final Shot Replay Beam
+    ctx.strokeStyle = koSeq.lastCol;
+    ctx.lineWidth = Math.max(2, 18 * (1 - p * 0.6));
+    ctx.globalAlpha = 0.85;
+    ctx.beginPath();
+    ctx.moveTo(W * koSeq.startX, H * 0.78);
+    ctx.lineTo(cx, cy);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    // Target Mecha shattering
+    if (p < 0.35) {
+      drawEnemyMecha(cx, cy, 1.8 - p, p * 1.4, 1);
+    } else {
+      for (const s of koSeq.shards) {
+        s.x += s.vx * dt; s.y += s.vy * dt; s.rot += s.vr * dt;
+        ctx.save();
+        ctx.translate(cx + s.x, cy + s.y);
+        ctx.rotate(s.rot);
+        ctx.fillStyle = s.col;
+        ctx.globalAlpha = Math.max(0, 1 - (p - 0.3) / 0.7);
+        ctx.fillRect(-s.sz / 2, -s.sz / 2, s.sz, s.sz * 0.5);
+        ctx.restore();
+      }
+    }
+
+    // Impact ring
+    ctx.strokeStyle = koSeq.lastCol;
+    ctx.lineWidth = 4;
+    ctx.globalAlpha = Math.max(0, 1 - p);
+    ctx.beginPath(); ctx.arc(cx, cy, 20 + p * 180, 0, Math.PI * 2); ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    ctx.fillStyle = '#fff';
+    ctx.font = 'italic 900 32px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(koSeq.win ? 'K.O.!!' : 'BREAKDOWN', cx, H * 0.22);
+    ctx.restore();
+
+    if (koSeq.timer >= koSeq.duration) {
+      finishMatch(koSeq.win ? 'VICTORY' : 'DEFEAT', koSeq.win ? 'FIELD CLEAR' : 'ENERGY DEPLETED');
+    }
+  }
+
   function loop(ts) {
     if (!running) return;
     const rawDt = Math.min(0.05, prevTs ? (ts - prevTs) / 1000 : 0.016);
@@ -609,10 +798,20 @@
     tickBgm(rawDt);
     flash = Math.max(0, flash - rawDt * 2.2);
     shake = Math.max(0, shake - rawDt * 28);
+    enemyHitFlash = Math.max(0, enemyHitFlash - rawDt);
+    enemyTilt *= Math.pow(0.08, rawDt);
+
+    if (koSeq) {
+      drawWorldBg(rawDt * 0.25);
+      drawKoCinematic(rawDt);
+      rafId = requestAnimationFrame(loop);
+      return;
+    }
 
     let dt = rawDt;
     if (hitStop > 0) { hitStop = Math.max(0, hitStop - rawDt); dt = 0; }
 
+    enemyX = 0.5 + Math.sin(ts * 0.0022) * 0.22;
     for (let i = 0; i < 3; i++) if (held[i]) chargeTime[i] += rawDt;
 
     const caught = getCaughtBall();
@@ -621,11 +820,11 @@
       if (!standbyNotified && ct >= CHARGE_STAGE1_SEC) {
         standbyNotified = true;
         seStandbyReady();
-        setJudge('2ND RING: RELEASE FOR WAVE!', PULSE_COLORS.wave);
+        setJudge('2ND RING: WAVE FORCE AURA!', PULSE_COLORS.wave);
       }
       if (ct >= CHARGE_STAGE1_SEC + CHARGE_STAGE2_SEC) {
         triggerChargeBurst(caught);
-        if (!running) return;
+        if (!running || koSeq) { rafId = requestAnimationFrame(loop); return; }
       } else {
         const inStage2 = ct >= CHARGE_STAGE1_SEC;
         const p = inStage2 ? (ct - CHARGE_STAGE1_SEC) / CHARGE_STAGE2_SEC : ct / CHARGE_STAGE1_SEC;
@@ -644,17 +843,19 @@
         b.y += b.dir * b.speed * dt;
         const curveOffset = b.curve ? Math.sin(b.y * Math.PI) * b.curve * dt : Math.sin(b.y * Math.PI * 2) * 0.14 * dt;
         b.x = Math.max(0.15, Math.min(0.85, b.x + curveOffset));
+        b.trail.push({ x: b.x, y: b.y });
+        if (b.trail.length > 9) b.trail.shift();
 
         if (b.dir === 1 && b.y > 1.08) {
           const missDmg = (PULSE_SPEC[b.type] || PULSE_SPEC.normal).missDmg;
-          if (applyDamage('player', missDmg, 'MISS', PULSE_COLORS.normal, 10, 0.06)) return;
-          b.dir = -1; b.y = 0.88; b.type = 'normal'; b.atk = PULSE_SPEC.normal.atk; b.chargeReq = false; b.curve = 0;
+          if (applyDamage('player', missDmg, 'MISS', PULSE_COLORS.normal, 10, 0.06, b)) { rafId = requestAnimationFrame(loop); return; }
+          b.dir = -1; b.y = 0.88; b.type = 'normal'; b.atk = PULSE_SPEC.normal.atk; b.chargeReq = false; b.curve = 0; b.trail = [];
         }
         if (b.dir === -1 && b.y < 0.08) {
-          if (peerNet.connected) { b.dir = 1; b.y = 0.09; }
+          if (peerNet.connected) { b.dir = 1; b.y = 0.09; b.trail = []; }
           else {
             const hitDmg = b.atk || PULSE_SPEC[b.type].atk;
-            if (applyDamage('enemy', hitDmg, 'HIT', '#00e5ff', 4, 0.02)) return;
+            if (applyDamage('enemy', hitDmg, 'HIT', '#00e5ff', 4, 0.02, b)) { rafId = requestAnimationFrame(loop); return; }
             aiReturn(b);
           }
         }
@@ -671,9 +872,38 @@
     ctx.strokeStyle = 'rgba(255,213,79,0.6)'; ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.moveTo(W * 0.08, hitY); ctx.lineTo(W * 0.92, hitY); ctx.stroke();
 
-    const ex = W * (0.5 + Math.sin(ts * 0.0024) * 0.22);
-    ctx.strokeStyle = selectedStage.theme; ctx.lineWidth = 2.6;
-    ctx.beginPath(); ctx.arc(ex, oppY, 24, 0, Math.PI * 2); ctx.stroke();
+    // Stylized Rival Mecha
+    drawEnemyMecha(W * enemyX, oppY, 1, enemyTilt, enemyHitFlash);
+
+    // Wave Cannon Beam Afterimages
+    for (let i = waveBeams.length - 1; i >= 0; i--) {
+      const bm = waveBeams[i];
+      bm.life -= rawDt;
+      if (bm.life <= 0) { waveBeams.splice(i, 1); continue; }
+      const a = bm.life / bm.maxLife;
+      ctx.save();
+      ctx.globalAlpha = a * 0.85;
+      ctx.strokeStyle = bm.col;
+      ctx.lineWidth = bm.width * a;
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(bm.x1, bm.y1); ctx.lineTo(bm.x2, bm.y2); ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = Math.max(2, bm.width * 0.35 * a);
+      ctx.beginPath(); ctx.moveTo(bm.x1, bm.y1); ctx.lineTo(bm.x2, bm.y2); ctx.stroke();
+      ctx.restore();
+    }
+
+    // Sparks
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const sp = sparks[i];
+      sp.life -= rawDt;
+      if (sp.life <= 0) { sparks.splice(i, 1); continue; }
+      sp.x += sp.vx * rawDt; sp.y += sp.vy * rawDt;
+      ctx.fillStyle = sp.col;
+      ctx.globalAlpha = sp.life / sp.maxLife;
+      ctx.beginPath(); ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
 
     const pIdx = getPriorityIncomingIndex();
     balls.forEach((b, idx) => {
@@ -693,16 +923,25 @@
           ctx.strokeStyle = PULSE_COLORS.wave; ctx.lineWidth = 3.5;
           ctx.beginPath(); ctx.arc(bx, by, 28, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p1); ctx.stroke();
         } else {
-          // Outer ring for Stage 2 (yellow -> red danger near burst)
+          // Force Aura pulsing + converging sparks in Stage 2!
           const p2 = Math.min(1, (ct - CHARGE_STAGE1_SEC) / CHARGE_STAGE2_SEC);
-          ctx.strokeStyle = 'rgba(255,213,79,0.35)'; ctx.lineWidth = 3;
-          ctx.beginPath(); ctx.arc(bx, by, 28, 0, Math.PI * 2); ctx.stroke();
-          ctx.strokeStyle = p2 > 0.78 ? '#ff2a85' : (p2 > 0.55 ? '#ff9100' : PULSE_COLORS.wave);
-          ctx.lineWidth = 4.5;
+          const auraR = 38 + Math.sin(ts * 0.045) * 6;
+          const auraCol = p2 > 0.78 ? '#ff2a85' : (p2 > 0.55 ? '#ff9100' : PULSE_COLORS.wave);
+          ctx.save();
+          ctx.strokeStyle = auraCol;
+          ctx.globalAlpha = 0.45 + Math.sin(ts * 0.04) * 0.2;
+          ctx.lineWidth = 6;
+          ctx.beginPath(); ctx.arc(bx, by, auraR, 0, Math.PI * 2); ctx.stroke();
+          ctx.globalAlpha = 1;
+          ctx.strokeStyle = auraCol; ctx.lineWidth = 4.5;
           ctx.beginPath(); ctx.arc(bx, by, 35, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p2); ctx.stroke();
+          ctx.restore();
         }
       }
     });
+
+    // Always-on Cockpit Mini Top-Down Radar Wipe
+    drawMiniRadar();
 
     // Unified Color Operation Panels: 0=SHIELD (cyan), 1=WAVE (yellow), 2=NORMAL (red/magenta)
     const padH = padBot - padTop;
