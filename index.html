@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Beat Shooter 2 v1.8 (Tough AI + Long Survival + Hype BGM)</title>
+<title>Beat Shooter 2 v1.9 (Color Unification + 2-Stage Charge & Burst)</title>
 <style>
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #03050d; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; touch-action: none; color: #fff; }
@@ -26,18 +26,18 @@
   #bannerTitle { font-size: 38px; font-weight: 900; font-style: italic; letter-spacing: 2px; text-shadow: 0 0 24px rgba(0,229,255,0.65); }
   #bannerSub { font-size: 13px; font-weight: 800; color: #e2e8f0; }
 
-  .screen { position: absolute; inset: 0; display: none; flex-direction: column; background: radial-gradient(circle at 50% 18%, rgba(0,229,255,0.16), rgba(3,5,13,0.96) 62%); z-index: 10; padding: calc(14px + env(safe-area-inset-top, 0px)) 16px calc(20px + env(safe-area-inset-bottom, 16px)); overflow-y: auto; }
+  .screen { position: absolute; inset: 0; display: none; flex-direction: column; background: radial-gradient(circle at 50% 18%, rgba(255,42,133,0.14), rgba(3,5,13,0.96) 62%); z-index: 10; padding: calc(14px + env(safe-area-inset-top, 0px)) 16px calc(20px + env(safe-area-inset-bottom, 16px)); overflow-y: auto; }
   .screen.active { display: flex; }
   .hero { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 5px; }
-  .badge { font-size: 10px; letter-spacing: 2px; color: #00e5ff; border: 1px solid rgba(0,229,255,0.45); padding: 4px 10px; border-radius: 999px; background: rgba(0,229,255,0.08); }
-  .logo { font-size: 33px; line-height: 1.02; font-weight: 900; font-style: italic; background: linear-gradient(135deg, #00e5ff, #ffd54f 55%, #ff2a85); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .badge { font-size: 10px; letter-spacing: 2px; color: #ffd54f; border: 1px solid rgba(255,213,79,0.45); padding: 4px 10px; border-radius: 999px; background: rgba(255,213,79,0.08); }
+  .logo { font-size: 33px; line-height: 1.02; font-weight: 900; font-style: italic; background: linear-gradient(135deg, #ff2a85, #ffd54f 55%, #38bdf8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
   .tagline { font-size: 11px; color: #cbd5e1; line-height: 1.45; }
   .box { background: rgba(15,24,48,0.88); border: 1px solid rgba(138,180,232,0.3); border-radius: 12px; padding: 9px 10px; display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
   .box-title { font-size: 11px; font-weight: 800; color: #ffd54f; }
   .row { display: flex; gap: 6px; }
   input { flex: 1; padding: 8px 10px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.22); background: #070c1a; color: #fff; font-size: 12px; }
   .btn { padding: 11px; border: none; border-radius: 12px; font-weight: 900; font-size: 13px; cursor: pointer; }
-  .btn-primary { background: linear-gradient(135deg, #00e5ff, #ffd54f 65%, #ff2a85); color: #050814; }
+  .btn-primary { background: linear-gradient(135deg, #ff2a85, #ffd54f 55%, #38bdf8); color: #050814; }
   .btn-sec { background: rgba(255,255,255,0.08); color: #e2e8f0; border: 1px solid rgba(255,255,255,0.2); }
   .btn-sec.active { border-color: #ffd54f; color: #ffd54f; background: rgba(255,213,79,0.14); }
   .cards { display: flex; flex-direction: column; gap: 5px; }
@@ -45,6 +45,7 @@
   .card-title { font-size: 12px; font-weight: 900; }
   .card-sub { font-size: 10px; color: #9fb8d9; margin-top: 2px; }
   .status { font-size: 10px; color: #94a3b8; text-align: center; word-break: break-all; }
+  .legend { display: flex; justify-content: space-around; font-size: 10px; font-weight: 800; padding: 4px 0 0; }
 </style>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
@@ -76,9 +77,9 @@
 
   <section id="lobbyScreen" class="screen active">
     <div class="hero">
-      <div class="badge">v1.8 TOUGH AI + HYPE BGM</div>
+      <div class="badge">v1.9 2-STAGE CHARGE &amp; BURST</div>
       <div class="logo">BEAT SHOOTER 2</div>
-      <div class="tagline">持久戦サバイバル＆高圧CPU搭載<br>ラリーが伸びるほどBGMのフィルター＆リードが解放</div>
+      <div class="tagline">色統一：赤=NORMAL / 水色=SHIELD / 黄=WAVE<br>1周目離し=フォールバック / 2周目=20・25・30 / 超過=自爆30</div>
     </div>
 
     <div class="box">
@@ -86,6 +87,11 @@
       <div class="row">
         <button class="btn btn-sec active" id="modeNormalBtn" style="flex:1;">NORMAL（1球）</button>
         <button class="btn btn-sec" id="modeBusterBtn" style="flex:1;">BUSTER（2球同時）</button>
+      </div>
+      <div class="legend">
+        <span style="color:#38bdf8;">● SHIELD（ロブ回復）</span>
+        <span style="color:#ffd54f;">● WAVE（2段必殺）</span>
+        <span style="color:#ff2a85;">● NORMAL（基準）</span>
       </div>
     </div>
 
@@ -108,17 +114,30 @@
       <div class="status" id="netStatus">モード: LOCAL AI（PeerServer未接続・待機可）</div>
     </div>
 
-    <button class="btn btn-primary" id="startBtn">出撃する（v1.8）</button>
+    <button class="btn btn-primary" id="startBtn">出撃する（v1.9）</button>
   </section>
 </div>
 
 <script>
 (() => {
+  // Unified Color Spec (v1.8/v1.9)
+  // normal = red/magenta (#ff2a85), shield = cyan (#38bdf8), wave = yellow/gold (#ffd54f)
+  const PULSE_COLORS = {
+    normal: '#ff2a85',
+    shield: '#38bdf8',
+    wave:   '#ffd54f'
+  };
+
   const PULSE_SPEC = {
     normal: { atk: 12, missDmg: 16, speed: 0.72 },
-    wave:   { atk: 26, missDmg: 32, speed: 1.42 },
-    shield: { atk:  6, missDmg: 20, speed: 0.64 }
+    wave:   { atk: 30, missDmg: 30, speed: 1.44 },
+    shield: { atk:  6, missDmg: 20, speed: 0.62 }
   };
+
+  // 2-Stage Charge Timings
+  const CHARGE_STAGE1_SEC = 0.36; // 0 -> 1.0 (Standby; release here = fallback Normal)
+  const CHARGE_STAGE2_SEC = 0.54; // 1.0 -> 2.0 (Active Wave window; > 2.0 = BURST self-damage 30)
+  const BURST_DMG = 30;
 
   const STAGES = [
     { id: 'blitz', name: 'BLITZ', world: 'dash', label: '高速滑走路・疾走感', bpm: 136, theme: '#00e5ff', aiSkill: 0.86, bgTop: '#041226', bgBot: '#091f3a', gridCol: 'rgba(0,229,255,0.28)', bass: [55,55,65.41,73.42,82.41,73.42,65.41,49], arp: [440,523.25,659.25,783.99,880,783.99,659.25,523.25] },
@@ -196,7 +215,7 @@
   document.getElementById('connectBtn').onclick = () => peerNet.connect(document.getElementById('peerHost').value.trim(), document.getElementById('roomCode').value.trim(), document.getElementById('targetPeerId').value.trim());
   document.getElementById('disconnectBtn').onclick = () => { peerNet.disconnect(); setNetStatus('切断（LOCAL AI）'); };
 
-  // --- Audio (Hype BGM with rally climax + SE) ---
+  // --- Audio (Hype BGM + 2-Stage Charge / Burst SE) ---
   let audioCtx = null, noiseBuf = null, masterGain = null, bgmTimer = 0, bgmStep = 0;
   function initAudio() {
     if (!audioCtx) {
@@ -225,7 +244,10 @@
     g.connect(masterGain); o.start(t); o.stop(t + dur + 0.02);
   }
   const seCatch = () => tone(520, 0.06, 'sine', 0.12, 740);
-  const seCharging = p => tone(260 + p * 540, 0.05, 'sawtooth', 0.06);
+  const seStandbyReady = () => { tone(784, 0.08, 'triangle', 0.15, 1046.5); };
+  const seCharging = (stage2, p) => tone(stage2 ? 520 + p * 540 : 260 + p * 260, 0.045, stage2 ? 'square' : 'sawtooth', stage2 ? 0.065 : 0.045);
+  const seDangerTick = () => tone(1180, 0.04, 'square', 0.08, 880);
+  const seBurst = () => { tone(180, 0.36, 'sawtooth', 0.28, 38); tone(95, 0.32, 'square', 0.22, 28); };
   const seSmash = () => tone(980, 0.19, 'sawtooth', 0.22, 150);
   const seShieldDeflect = () => tone(720, 0.14, 'triangle', 0.18, 1320);
   const seNormalShot = () => tone(460, 0.07, 'triangle', 0.12, 620);
@@ -237,41 +259,34 @@
 
   function tickBgm(dt) {
     if (!audioCtx || !running || countdownActive) return;
-    // Rally builds climax (hype 0..1)
     const hype = Math.min(1, rallyCount / 18);
     const bpmNow = selectedStage.bpm * (1 + hype * 0.08);
-    const stepSec = (60 / bpmNow) / 4; // 16th-note drive
+    const stepSec = (60 / bpmNow) / 4;
     bgmTimer += dt;
     if (bgmTimer >= stepSec) {
       bgmTimer -= stepSec;
       const t = audioCtx.currentTime;
-      // 4-on-the-floor punchy kick
       if (bgmStep % 4 === 0) {
         const o = audioCtx.createOscillator(), g = audioCtx.createGain();
         o.frequency.setValueAtTime(165, t); o.frequency.exponentialRampToValueAtTime(36, t + 0.13);
         g.gain.setValueAtTime(0.32, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.17);
         o.connect(g); g.connect(masterGain); o.start(t); o.stop(t + 0.18);
       }
-      // Snare / clap on 2 & 4 beats
       if (noiseBuf && bgmStep % 8 === 4) {
         const s = audioCtx.createBufferSource(); s.buffer = noiseBuf;
         const bp = audioCtx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(1900, t);
         const g = audioCtx.createGain(); g.gain.setValueAtTime(0.14, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
         s.connect(bp); bp.connect(g); g.connect(masterGain); s.start(t); s.stop(t + 0.12);
       }
-      // Crisp hi-hats
       if (noiseBuf && (bgmStep % 2 === 1 || hype > 0.45)) {
         const s = audioCtx.createBufferSource(); s.buffer = noiseBuf;
         const hp = audioCtx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.setValueAtTime(7500, t);
         const g = audioCtx.createGain(); g.gain.setValueAtTime(bgmStep % 4 === 2 ? 0.09 : 0.045, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
         s.connect(hp); hp.connect(g); g.connect(masterGain); s.start(t); s.stop(t + 0.05);
       }
-      // Pumping octave bass
       const root = selectedStage.bass[Math.floor(bgmStep / 4) % selectedStage.bass.length];
       const bassFreq = (bgmStep % 2 === 1 && hype > 0.25) ? root * 2 : root;
       tone(bassFreq, stepSec * 1.1, 'sawtooth', 0.11, 0, 900 + hype * 1800);
-
-      // Lead synth opens up with hype
       const leadFreq = selectedStage.arp[bgmStep % selectedStage.arp.length];
       tone(leadFreq, stepSec * 0.9, hype > 0.55 ? 'sawtooth' : 'triangle', 0.055 + hype * 0.045, 0, 1600 + hype * 4200);
       bgmStep++;
@@ -295,10 +310,10 @@
   resize();
 
   const stars = Array.from({ length: 34 }, () => ({ x: Math.random(), y: Math.random(), z: 0.2 + Math.random() * 0.8, s: 1 + Math.random() * 2 }));
-  const PLAYER_MAX_HP = 180, ENEMY_MAX_HP = 220, CHARGE_REQ_SEC = 0.34;
+  const PLAYER_MAX_HP = 180, ENEMY_MAX_HP = 220;
   let running = false, countdownActive = false, rafId = 0, prevTs = 0, bgScroll = 0;
   let playerHp = PLAYER_MAX_HP, enemyHp = ENEMY_MAX_HP, rallyCount = 0, shieldStreak = 0;
-  let held = [false, false, false], chargeTime = [0, 0, 0], chargeSeTick = 0;
+  let held = [false, false, false], chargeTime = [0, 0, 0], chargeSeTick = 0, standbyNotified = false;
   let judgeLabel = 'READY', judgeCol = '#ffd54f', flash = 0, flashCol = '#00e5ff', shake = 0, hitStop = 0;
   let balls = [], activePointer = null;
 
@@ -345,7 +360,7 @@
   function startMatch() {
     initAudio();
     playerHp = PLAYER_MAX_HP; enemyHp = ENEMY_MAX_HP; rallyCount = 0; shieldStreak = 0; bgmTimer = 0; bgmStep = 0;
-    held = [false, false, false]; chargeTime = [0, 0, 0]; activePointer = null; hitStop = 0;
+    held = [false, false, false]; chargeTime = [0, 0, 0]; activePointer = null; hitStop = 0; standbyNotified = false;
     resetBalls();
     lobby.classList.remove('active'); hud.style.display = 'block'; topControls.style.display = 'flex';
     running = true; countdownActive = true; prevTs = 0;
@@ -407,11 +422,41 @@
   }
   const getCaughtBall = () => balls.find(b => b.caught) || null;
 
-  function launchBall(b, equipIdx, chargeCompleted) {
+  // Evaluate 2-stage charge power:
+  // Stage 1 (0..CHARGE_STAGE1_SEC) -> fallback Normal (12)
+  // Stage 2 (0..1.0 normalized within stage 2):
+  //   0.00..0.55 -> 20
+  //   0.55..0.82 -> 25
+  //   0.82..1.00 -> 30 (MAX / Vita!)
+  function evalWaveCharge(tSec) {
+    if (tSec < CHARGE_STAGE1_SEC) return { ok: false, atk: 12, label: 'FALLBACK -> NORMAL (12)' };
+    const p2 = (tSec - CHARGE_STAGE1_SEC) / CHARGE_STAGE2_SEC;
+    if (p2 >= 0.82) return { ok: true, atk: 30, label: 'WAVE MAX (30)!!' };
+    if (p2 >= 0.55) return { ok: true, atk: 25, label: 'WAVE GREAT (25)!' };
+    return { ok: true, atk: 20, label: 'WAVE HIT (20)' };
+  }
+
+  function triggerChargeBurst(b) {
+    b.caught = false;
+    held = [false, false, false];
+    activePointer = null;
+    standbyNotified = false;
+    seBurst();
+    playerHp = Math.max(0, playerHp - BURST_DMG);
+    setJudge(`CHARGE BURST! SELF -${BURST_DMG}`, '#ff2a85', '#ff2a85', 14, 0.08);
+    if (playerHp <= 0) { finishMatch('DEFEAT', 'OVERHEAT BURST'); return; }
+    // Ball resets as a weak normal return
+    Object.assign(b, { dir: -1, y: 0.90, x: 0.5, type: 'normal', speed: PULSE_SPEC.normal.speed * 0.9, atk: PULSE_SPEC.normal.atk, chargeReq: false, curve: 0, caught: false });
+    updateHud();
+  }
+
+  function launchBall(b, equipIdx, waveEval = null) {
     rallyCount++;
     b.caught = false;
+    standbyNotified = false;
     const wasSpecial = b.type !== 'normal';
     const incomingSpec = PULSE_SPEC[b.type] || PULSE_SPEC.normal;
+    const waveOk = waveEval && waveEval.ok;
 
     if (b.chargeReq || equipIdx === 0) {
       if (equipIdx === 0) {
@@ -419,9 +464,9 @@
         const healScale = shieldStreak === 1 ? 0.9 : (shieldStreak === 2 ? 0.5 : 0.25);
         const heal = Math.round(incomingSpec.missDmg * healScale);
         playerHp = Math.min(PLAYER_MAX_HP, playerHp + heal);
-        seShieldDeflect(); setJudge(`GUARD +${heal}`, '#38bdf8', '#38bdf8', 5, 0.03);
-      } else if (chargeCompleted) {
-        shieldStreak = 0; seSmash(); setJudge('SMASH PARRY!', '#ffd54f', '#ffd54f', 7, 0.04);
+        seShieldDeflect(); setJudge(`SHIELD LOB +${heal}`, PULSE_COLORS.shield, PULSE_COLORS.shield, 5, 0.03);
+      } else if (waveOk) {
+        shieldStreak = 0; seSmash(); setJudge(`SMASH PARRY!`, PULSE_COLORS.wave, PULSE_COLORS.wave, 7, 0.04);
       } else {
         shieldStreak = 0;
         if (applyDamage('player', Math.round(incomingSpec.missDmg * 0.65), 'CHARGE FAIL', '#ff3355', 9, 0.06)) return;
@@ -436,16 +481,16 @@
 
     const ramp = 1 + Math.min(0.45, rallyCount * 0.025);
     let outType = 'normal', outSpeed = PULSE_SPEC.normal.speed * ramp, outAtk = PULSE_SPEC.normal.atk, chargeReq = false, curve = 0;
-    if (!wasSpecial && equipIdx === 1 && chargeCompleted) {
-      outType = 'wave'; outSpeed = PULSE_SPEC.wave.speed * Math.min(1.25, ramp); outAtk = PULSE_SPEC.wave.atk; chargeReq = true;
-      seSmash(); setJudge('WAVE SMASH (26)!', '#ffd54f', '#ffd54f', 8, 0.05);
+    if (!wasSpecial && equipIdx === 1 && waveOk) {
+      outType = 'wave'; outSpeed = PULSE_SPEC.wave.speed * Math.min(1.25, ramp); outAtk = waveEval.atk; chargeReq = true;
+      seSmash(); setJudge(waveEval.label, PULSE_COLORS.wave, PULSE_COLORS.wave, waveEval.atk === 30 ? 10 : 7, 0.05);
     } else if (!wasSpecial && equipIdx === 0) {
       outType = 'shield'; outSpeed = PULSE_SPEC.shield.speed; outAtk = PULSE_SPEC.shield.atk; chargeReq = true;
       curve = (Math.random() < 0.5 ? -1 : 1) * 0.46;
-      seShieldDeflect(); setJudge('SHIELD CURVE (6)!', '#38bdf8', '#38bdf8', 5, 0.02);
+      seShieldDeflect(); setJudge('SHIELD LOB (6)', PULSE_COLORS.shield, PULSE_COLORS.shield, 5, 0.02);
     } else {
-      if (equipIdx === 1 && !chargeCompleted) { seFallback(); setJudge('FALLBACK -> NORMAL (12)', '#cbd5e1'); }
-      else { seNormalShot(); setJudge(wasSpecial ? 'RESET -> NORMAL (12)' : 'NORMAL (12)', '#00e5ff'); }
+      if (equipIdx === 1 && !waveOk) { seFallback(); setJudge(waveEval ? waveEval.label : 'FALLBACK -> NORMAL (12)', PULSE_COLORS.normal); }
+      else { seNormalShot(); setJudge(wasSpecial ? 'RESET -> NORMAL (12)' : 'NORMAL (12)', PULSE_COLORS.normal); }
     }
 
     const outX = 0.25 + equipIdx * 0.25;
@@ -470,15 +515,15 @@
     const slot = y >= padTop ? detectSlot(e.clientX, e.clientY) : 2;
     const equipIdx = slot >= 0 ? slotToEquip(slot) : 2;
     activePointer = { id: e.pointerId, startY: y, equipIdx, triggeredFlick: false };
-    held[equipIdx] = true; chargeTime[equipIdx] = 0; chargeSeTick = 0;
+    held[equipIdx] = true; chargeTime[equipIdx] = 0; chargeSeTick = 0; standbyNotified = false;
 
     if (getCaughtBall()) return;
     const pIdx = getPriorityIncomingIndex();
     if (pIdx >= 0) {
       const b = balls[pIdx];
-      if (equipIdx === 1) { b.caught = true; seCatch(); setJudge('1ST LOCKED: HOLD TO CHARGE', '#ffd54f'); }
-      else if (equipIdx === 0) launchBall(b, 0, true);
-      else launchBall(b, 2, false);
+      if (equipIdx === 1) { b.caught = true; seCatch(); setJudge('1ST RING: STANDBY...', PULSE_COLORS.wave); }
+      else if (equipIdx === 0) launchBall(b, 0, null);
+      else launchBall(b, 2, null);
     }
   }, { passive: false });
 
@@ -489,25 +534,26 @@
       activePointer.triggeredFlick = true;
       held = [false, false, false];
       const caught = getCaughtBall();
-      if (caught) { launchBall(caught, 0, true); return; }
+      if (caught) { launchBall(caught, 0, null); return; }
       const pIdx = getPriorityIncomingIndex();
-      if (pIdx >= 0) launchBall(balls[pIdx], 0, true);
+      if (pIdx >= 0) launchBall(balls[pIdx], 0, null);
     }
   }, { passive: false });
 
   function releasePtr(e) {
     if (!activePointer || activePointer.id !== e.pointerId) return;
     const equipIdx = activePointer.equipIdx, flicked = activePointer.triggeredFlick;
-    const completed = chargeTime[1] >= CHARGE_REQ_SEC;
+    const waveEval = evalWaveCharge(chargeTime[1]);
     activePointer = null;
     const caught = getCaughtBall();
-    if (!flicked && caught) launchBall(caught, equipIdx === 1 && completed ? 1 : 2, completed);
+    if (!flicked && caught) {
+      launchBall(caught, equipIdx === 1 && waveEval.ok ? 1 : 2, waveEval);
+    }
     held = [false, false, false];
   }
   canvas.addEventListener('pointerup', releasePtr);
   canvas.addEventListener('pointercancel', releasePtr);
 
-  // Tougher AI: counters waves aggressively, heals on shield, ramps speed with rally
   function aiReturn(b) {
     rallyCount++;
     const wasSpecial = b.type !== 'normal';
@@ -515,17 +561,20 @@
     const roll = Math.random();
 
     if (b.type === 'wave' && roll < selectedStage.aiSkill) {
-      // AI smashes back a fast wave!
-      Object.assign(b, { x: 0.5, y: 0.08, dir: 1, speed: PULSE_SPEC.wave.speed * Math.min(1.3, ramp), atk: PULSE_SPEC.wave.atk, type: 'wave', chargeReq: true, curve: 0, caught: false });
-      setJudge('AI WAVE COUNTER!', '#ff9100', '#ff2a85', 5);
+      Object.assign(b, { x: 0.5, y: 0.08, dir: 1, speed: PULSE_SPEC.wave.speed * Math.min(1.3, ramp), atk: 25, type: 'wave', chargeReq: true, curve: 0, caught: false });
+      setJudge('AI WAVE COUNTER!', '#ff9100', PULSE_COLORS.normal, 5);
+    } else if (b.type === 'shield' && roll < selectedStage.aiSkill * 0.85) {
+      // Risk of sharp smash punish on slow shield lob!
+      Object.assign(b, { x: 0.5, y: 0.08, dir: 1, speed: PULSE_SPEC.wave.speed * Math.min(1.25, ramp), atk: 30, type: 'wave', chargeReq: true, curve: 0, caught: false });
+      setJudge('AI LOB PUNISH!', PULSE_COLORS.wave, PULSE_COLORS.normal, 6);
     } else if (!wasSpecial && roll < selectedStage.aiSkill * 0.72) {
       if (Math.random() < 0.62) {
-        Object.assign(b, { x: 0.35 + Math.random() * 0.3, y: 0.08, dir: 1, speed: PULSE_SPEC.wave.speed * Math.min(1.22, ramp), atk: PULSE_SPEC.wave.atk, type: 'wave', chargeReq: true, curve: 0, caught: false });
-        setJudge('AI SMASH!', '#ffd54f');
+        Object.assign(b, { x: 0.35 + Math.random() * 0.3, y: 0.08, dir: 1, speed: PULSE_SPEC.wave.speed * Math.min(1.22, ramp), atk: 25, type: 'wave', chargeReq: true, curve: 0, caught: false });
+        setJudge('AI SMASH!', PULSE_COLORS.wave);
       } else {
         enemyHp = Math.min(ENEMY_MAX_HP, enemyHp + 14);
         Object.assign(b, { x: 0.25, y: 0.08, dir: 1, speed: PULSE_SPEC.shield.speed, atk: PULSE_SPEC.shield.atk, type: 'shield', chargeReq: true, curve: 0.42, caught: false });
-        setJudge('AI SHIELD +14', '#38bdf8');
+        setJudge('AI SHIELD +14', PULSE_COLORS.shield);
       }
     } else {
       Object.assign(b, { x: 0.2 + Math.random() * 0.6, y: 0.08, dir: 1, speed: PULSE_SPEC.normal.speed * ramp, atk: PULSE_SPEC.normal.atk, type: 'normal', chargeReq: false, curve: 0, caught: false });
@@ -568,10 +617,25 @@
 
     const caught = getCaughtBall();
     if (caught && !countdownActive) {
-      const p = Math.min(1, chargeTime[1] / CHARGE_REQ_SEC);
-      chargeSeTick += rawDt;
-      if (chargeSeTick >= 0.09) { chargeSeTick = 0; seCharging(p); }
-      if (p >= 1 && !held[1]) launchBall(caught, 1, true);
+      const ct = chargeTime[1];
+      if (!standbyNotified && ct >= CHARGE_STAGE1_SEC) {
+        standbyNotified = true;
+        seStandbyReady();
+        setJudge('2ND RING: RELEASE FOR WAVE!', PULSE_COLORS.wave);
+      }
+      if (ct >= CHARGE_STAGE1_SEC + CHARGE_STAGE2_SEC) {
+        triggerChargeBurst(caught);
+        if (!running) return;
+      } else {
+        const inStage2 = ct >= CHARGE_STAGE1_SEC;
+        const p = inStage2 ? (ct - CHARGE_STAGE1_SEC) / CHARGE_STAGE2_SEC : ct / CHARGE_STAGE1_SEC;
+        chargeSeTick += rawDt;
+        if (chargeSeTick >= (inStage2 && p > 0.72 ? 0.065 : 0.095)) {
+          chargeSeTick = 0;
+          if (inStage2 && p > 0.75) seDangerTick();
+          else seCharging(inStage2, p);
+        }
+      }
     }
 
     if (!countdownActive && dt > 0) {
@@ -583,7 +647,7 @@
 
         if (b.dir === 1 && b.y > 1.08) {
           const missDmg = (PULSE_SPEC[b.type] || PULSE_SPEC.normal).missDmg;
-          if (applyDamage('player', missDmg, 'MISS', '#ff3355', 10, 0.06)) return;
+          if (applyDamage('player', missDmg, 'MISS', PULSE_COLORS.normal, 10, 0.06)) return;
           b.dir = -1; b.y = 0.88; b.type = 'normal'; b.atk = PULSE_SPEC.normal.atk; b.chargeReq = false; b.curve = 0;
         }
         if (b.dir === -1 && b.y < 0.08) {
@@ -615,34 +679,49 @@
     balls.forEach((b, idx) => {
       const by = b.caught ? hitY : oppY + (hitY - oppY) * Math.max(0, Math.min(1, b.y));
       const bx = b.caught ? W * 0.5 : W * b.x;
-      const bCol = b.type === 'wave' ? '#ffd54f' : (b.type === 'shield' ? '#38bdf8' : '#ff2a85');
+      const bCol = PULSE_COLORS[b.type] || PULSE_COLORS.normal;
       ctx.fillStyle = bCol; ctx.beginPath(); ctx.arc(bx, by, b.type === 'wave' ? 16 : 12, 0, Math.PI * 2); ctx.fill();
       if (idx === pIdx && !b.caught) {
         ctx.strokeStyle = '#ffd54f'; ctx.lineWidth = 2.5;
         ctx.beginPath(); ctx.arc(bx, by, 23, 0, Math.PI * 2); ctx.stroke();
       }
       if (b.caught) {
-        const p = Math.min(1, chargeTime[1] / CHARGE_REQ_SEC);
-        ctx.strokeStyle = p >= 1 ? '#ffd54f' : '#00e5ff'; ctx.lineWidth = 3.5;
-        ctx.beginPath(); ctx.arc(bx, by, 28, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p); ctx.stroke();
+        const ct = chargeTime[1];
+        const inStage2 = ct >= CHARGE_STAGE1_SEC;
+        if (!inStage2) {
+          const p1 = Math.min(1, ct / CHARGE_STAGE1_SEC);
+          ctx.strokeStyle = PULSE_COLORS.wave; ctx.lineWidth = 3.5;
+          ctx.beginPath(); ctx.arc(bx, by, 28, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p1); ctx.stroke();
+        } else {
+          // Outer ring for Stage 2 (yellow -> red danger near burst)
+          const p2 = Math.min(1, (ct - CHARGE_STAGE1_SEC) / CHARGE_STAGE2_SEC);
+          ctx.strokeStyle = 'rgba(255,213,79,0.35)'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(bx, by, 28, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = p2 > 0.78 ? '#ff2a85' : (p2 > 0.55 ? '#ff9100' : PULSE_COLORS.wave);
+          ctx.lineWidth = 4.5;
+          ctx.beginPath(); ctx.arc(bx, by, 35, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p2); ctx.stroke();
+        }
       }
     });
 
+    // Unified Color Operation Panels: 0=SHIELD (cyan), 1=WAVE (yellow), 2=NORMAL (red/magenta)
     const padH = padBot - padTop;
     const specLabels = ['SHIELD', 'WAVE', 'NORMAL'];
-    const specCols = ['#38bdf8', '#ffd54f', '#00e5ff'];
+    const specCols = [PULSE_COLORS.shield, PULSE_COLORS.wave, PULSE_COLORS.normal];
     for (let slot = 0; slot < 3; slot++) {
       const eq = slotToEquip(slot);
       const x = slot * (W / 3) + 4, w = W / 3 - 8;
       ctx.fillStyle = held[eq] ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.06)';
       ctx.fillRect(x, padTop, w, padH);
-      ctx.strokeStyle = specCols[eq]; ctx.lineWidth = held[eq] ? 3 : 1.6;
+      ctx.strokeStyle = specCols[eq]; ctx.lineWidth = held[eq] ? 3 : 1.8;
       ctx.strokeRect(x, padTop, w, padH);
       ctx.fillStyle = specCols[eq]; ctx.font = '800 11px sans-serif'; ctx.textAlign = 'center';
       ctx.fillText(specLabels[eq], x + w / 2, padTop + 22);
       if (eq === 1 && (held[1] || caught)) {
-        const p = Math.min(1, chargeTime[1] / CHARGE_REQ_SEC);
-        ctx.fillStyle = p >= 1 ? '#ffd54f' : '#00e5ff';
+        const ct = chargeTime[1];
+        const inStage2 = ct >= CHARGE_STAGE1_SEC;
+        const p = Math.min(1, inStage2 ? (ct - CHARGE_STAGE1_SEC) / CHARGE_STAGE2_SEC : ct / CHARGE_STAGE1_SEC);
+        ctx.fillStyle = inStage2 ? (p > 0.78 ? '#ff2a85' : '#ff9100') : PULSE_COLORS.wave;
         ctx.fillRect(x + 8, padTop + padH - 14, (w - 16) * p, 6);
       }
     }
