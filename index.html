@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Beat Shooter 2 v1.6 (Buster 2-Ball Test)</title>
+<title>Beat Shooter 2 v1.7 (PeerJS + Combat Tuning + FX)</title>
 <style>
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #03050d; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; touch-action: none; color: #fff; }
@@ -21,27 +21,32 @@
   #topControls { position: absolute; top: calc(86px + env(safe-area-inset-top, 0px)); right: 12px; z-index: 4; display: none; gap: 6px; }
   .mini-btn { background: rgba(15,24,48,0.82); border: 1px solid rgba(255,255,255,0.28); color: #e2e8f0; font-size: 10px; font-weight: 800; padding: 5px 9px; border-radius: 999px; cursor: pointer; }
 
-  .screen { position: absolute; inset: 0; display: none; flex-direction: column; background: radial-gradient(circle at 50% 18%, rgba(0,229,255,0.16), rgba(3,5,13,0.96) 62%); z-index: 10; padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(22px + env(safe-area-inset-bottom, 16px)); overflow-y: auto; }
+  #bannerOverlay { position: absolute; inset: 0; display: none; flex-direction: column; justify-content: center; align-items: center; pointer-events: none; z-index: 6; background: rgba(3,5,13,0.42); text-align: center; gap: 8px; }
+  #bannerOverlay.active { display: flex; }
+  #bannerTitle { font-size: 38px; font-weight: 900; font-style: italic; letter-spacing: 2px; text-shadow: 0 0 24px rgba(0,229,255,0.65); }
+  #bannerSub { font-size: 13px; font-weight: 800; color: #e2e8f0; }
+
+  .screen { position: absolute; inset: 0; display: none; flex-direction: column; background: radial-gradient(circle at 50% 18%, rgba(0,229,255,0.16), rgba(3,5,13,0.96) 62%); z-index: 10; padding: calc(14px + env(safe-area-inset-top, 0px)) 16px calc(20px + env(safe-area-inset-bottom, 16px)); overflow-y: auto; }
   .screen.active { display: flex; }
-  .hero { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 6px; }
+  .hero { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 5px; }
   .badge { font-size: 10px; letter-spacing: 2px; color: #00e5ff; border: 1px solid rgba(0,229,255,0.45); padding: 4px 10px; border-radius: 999px; background: rgba(0,229,255,0.08); }
-  .logo { font-size: 34px; line-height: 1.02; font-weight: 900; font-style: italic; background: linear-gradient(135deg, #00e5ff, #ffd54f 55%, #ff2a85); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .logo { font-size: 33px; line-height: 1.02; font-weight: 900; font-style: italic; background: linear-gradient(135deg, #00e5ff, #ffd54f 55%, #ff2a85); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
   .tagline { font-size: 11px; color: #cbd5e1; line-height: 1.45; }
-  .box { background: rgba(15,24,48,0.88); border: 1px solid rgba(138,180,232,0.3); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 6px; margin-bottom: 9px; }
+  .box { background: rgba(15,24,48,0.88); border: 1px solid rgba(138,180,232,0.3); border-radius: 12px; padding: 9px 10px; display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
   .box-title { font-size: 11px; font-weight: 800; color: #ffd54f; }
   .row { display: flex; gap: 6px; }
   input { flex: 1; padding: 8px 10px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.22); background: #070c1a; color: #fff; font-size: 12px; }
-  .btn { padding: 12px; border: none; border-radius: 12px; font-weight: 900; font-size: 13px; cursor: pointer; }
+  .btn { padding: 11px; border: none; border-radius: 12px; font-weight: 900; font-size: 13px; cursor: pointer; }
   .btn-primary { background: linear-gradient(135deg, #00e5ff, #ffd54f 65%, #ff2a85); color: #050814; }
   .btn-sec { background: rgba(255,255,255,0.08); color: #e2e8f0; border: 1px solid rgba(255,255,255,0.2); }
   .btn-sec.active { border-color: #ffd54f; color: #ffd54f; background: rgba(255,213,79,0.14); }
   .cards { display: flex; flex-direction: column; gap: 5px; }
-  .card { display: flex; justify-content: space-between; align-items: center; padding: 9px 12px; border-radius: 11px; border: 1px solid rgba(138,180,232,0.3); background: rgba(15,24,48,0.88); color: #fff; cursor: pointer; text-align: left; }
+  .card { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; border-radius: 11px; border: 1px solid rgba(138,180,232,0.3); background: rgba(15,24,48,0.88); color: #fff; cursor: pointer; text-align: left; }
   .card-title { font-size: 12px; font-weight: 900; }
   .card-sub { font-size: 10px; color: #9fb8d9; margin-top: 2px; }
-  .status { font-size: 11px; color: #94a3b8; text-align: center; }
-  .guide { font-size: 11px; color: #bae6fd; background: rgba(0,229,255,0.08); border: 1px solid rgba(0,229,255,0.25); border-radius: 10px; padding: 8px 10px; line-height: 1.45; margin-bottom: 9px; }
+  .status { font-size: 10px; color: #94a3b8; text-align: center; word-break: break-all; }
 </style>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
 <body>
 <div id="wrap">
@@ -64,15 +69,16 @@
     <button class="mini-btn" id="retreatBtn">撤退</button>
   </div>
 
+  <div id="bannerOverlay">
+    <div id="bannerTitle">3</div>
+    <div id="bannerSub">BATTLEFIELD LOCK</div>
+  </div>
+
   <section id="lobbyScreen" class="screen active">
     <div class="hero">
-      <div class="badge">BUSTER 2-BALL PRIORITY TEST</div>
+      <div class="badge">v1.7 PEERJS + COMBAT TUNING</div>
       <div class="logo">BEAT SHOOTER 2</div>
-      <div class="tagline">アタックパルスを打ち合う近未来サバイバル競技<br>バスターモードは2球同時・手前優先ロック搭載</div>
-    </div>
-
-    <div class="guide">
-      <b>バスター近接セオリー：</b>先着球（1ST）は <b>NORMAL / SHIELD</b> で素早く処理し、次球（2ND）を <b>WAVE（キャッチ→溜め切り）</b> へつなぐのがセオリー。
+      <div class="tagline">アタックパルスを打ち合う近未来サバイバル競技<br>ノーマル12 / 波動砲26 / シールド6（ガード回復）</div>
     </div>
 
     <div class="box">
@@ -89,31 +95,39 @@
     </div>
 
     <div class="box">
-      <div class="box-title">pearサーバー通信フック（自分視点ミラー同期）</div>
+      <div class="box-title">PeerServer 接続（four51k1-peer-server）</div>
       <div class="row">
-        <input id="wsUrl" value="ws://localhost:8080/pear" placeholder="ws://your-pear-server/ws">
-        <input id="roomCode" value="ROOM01" style="max-width:92px;" placeholder="ROOM">
+        <input id="peerHost" value="four51k1-peer-server.onrender.com" placeholder="host">
+        <input id="roomCode" value="BS2-A" style="max-width:96px;" placeholder="ID">
       </div>
       <div class="row">
-        <button class="btn btn-sec" id="connectBtn" style="flex:1;">NET接続</button>
+        <input id="targetPeerId" value="BS2-B" placeholder="対戦相手 Peer ID（空欄で待機）">
+        <button class="btn btn-sec" id="connectBtn">接続</button>
         <button class="btn btn-sec" id="disconnectBtn">切断</button>
       </div>
-      <div class="status" id="netStatus">モード: LOCAL AI（オフラインお試し可）</div>
+      <div class="status" id="netStatus">モード: LOCAL AI（PeerServer未接続・待機可）</div>
     </div>
 
-    <button class="btn btn-primary" id="startBtn">テスト出撃（v1.6）</button>
+    <button class="btn btn-primary" id="startBtn">出撃する（v1.7）</button>
   </section>
 </div>
 
 <script>
 (() => {
+  // Spec v1.7 combat tuning table
+  const PULSE_SPEC = {
+    normal: { atk: 12, missDmg: 16, speed: 0.66 },
+    wave:   { atk: 26, missDmg: 32, speed: 1.32 },
+    shield: { atk:  6, missDmg: 20, speed: 0.60 }
+  };
+
   const STAGES = [
     { id: 'blitz', name: 'BLITZ', world: 'dash', label: '高速滑走路・疾走感', bpm: 128, theme: '#00e5ff', aiSkill: 0.72, bgTop: '#041226', bgBot: '#091f3a', gridCol: 'rgba(0,229,255,0.28)', bass: [55,55,65.41,73.42,82.41,73.42,65.41,49], arp: [220,329.63,440,329.63,261.63,392,523.25,392] },
     { id: 'volt', name: 'VOLT', world: 'nebula', label: '深宇宙ネビュラ・プラズマ', bpm: 138, theme: '#ffd54f', aiSkill: 0.82, bgTop: '#160726', bgBot: '#0b1029', gridCol: 'rgba(255,213,79,0.22)', bass: [49,49,55,65.41,73.42,65.41,55,43.65], arp: [246.94,369.99,493.88,369.99,293.66,440,587.33,440] },
     { id: 'truecore', name: 'Truecore EX', world: 'core', label: 'コア領域・オーバークロック', bpm: 154, theme: '#ff2a85', aiSkill: 0.92, bgTop: '#1e0414', bgBot: '#070512', gridCol: 'rgba(255,42,133,0.32)', bass: [55,110,65.41,130.81,73.42,146.83,82.41,164.81], arp: [440,587.33,659.25,880,783.99,659.25,587.33,523.25] }
   ];
   let selectedStage = STAGES[0];
-  let gameMode = 'normal'; // 'normal' | 'buster'
+  let gameMode = 'normal';
   let leftHanded = false;
 
   const modeNormalBtn = document.getElementById('modeNormalBtn');
@@ -140,35 +154,81 @@
   }
   renderStages();
 
-  // --- Network ---
-  const net = {
-    ws: null, connected: false, seq: 0,
-    connect(url, room) {
-      this.disconnect(); setNetStatus('接続試行中...');
-      try {
-        const ws = new WebSocket(url); this.ws = ws;
-        const timer = setTimeout(() => { if (!this.connected) { this.disconnect(); setNetStatus('未接続（LOCAL AIでお試し可）'); } }, 1800);
-        ws.onopen = () => { clearTimeout(timer); this.connected = true; setNetStatus(`CONNECTED: ${room}`); this.send({ type: 'join', room, game: 'beat_shooter_2', mode: gameMode, view: 'self_mirror' }); };
-        ws.onmessage = ev => { try { handleNetMessage(JSON.parse(ev.data)); } catch {} };
-        ws.onclose = () => { clearTimeout(timer); this.connected = false; setNetStatus('切断（LOCAL AI）'); };
-        ws.onerror = () => {};
-      } catch { setNetStatus('接続エラー（LOCAL AI）'); }
+  // --- PeerJS Adapter (four51k1-peer-server.onrender.com) ---
+  const peerNet = {
+    peer: null, conn: null, connected: false, seq: 0,
+    connect(host, myId, targetId) {
+      this.disconnect();
+      if (typeof Peer === 'undefined') { setNetStatus('PeerJS未読込（LOCAL AIで遊べます）'); return; }
+      setNetStatus(`PeerServer接続中... (${host})`);
+      const peer = new Peer(myId || undefined, {
+        host: host || 'four51k1-peer-server.onrender.com',
+        port: 443,
+        secure: true,
+        path: '/'
+      });
+      this.peer = peer;
+      peer.on('open', id => {
+        setNetStatus(`ID: ${id} 待機中（スピンアップ完了）`);
+        if (targetId) this.callPeer(targetId);
+      });
+      peer.on('connection', conn => this.bindConn(conn));
+      peer.on('error', err => {
+        setNetStatus(`Peerエラー: ${err.type || '接続失敗'}（LOCAL AI可）`);
+      });
     },
-    disconnect() { if (this.ws) { try { this.ws.close(); } catch {} this.ws = null; } this.connected = false; },
-    send(p) { if (this.connected && this.ws && this.ws.readyState === 1) this.ws.send(JSON.stringify(p)); }
+    callPeer(targetId) {
+      if (!this.peer || !targetId) return;
+      setNetStatus(`相手 ${targetId} へ接続中...`);
+      this.bindConn(this.peer.connect(targetId, { reliable: true }));
+    },
+    bindConn(conn) {
+      this.conn = conn;
+      conn.on('open', () => {
+        this.connected = true;
+        setNetStatus(`PEER CONNECTED: ${conn.peer}（ミラー同期）`);
+      });
+      conn.on('data', data => handlePeerData(data));
+      conn.on('close', () => {
+        this.connected = false;
+        setNetStatus('PEER切断（LOCAL AI）');
+      });
+    },
+    disconnect() {
+      if (this.conn) { try { this.conn.close(); } catch {} this.conn = null; }
+      if (this.peer) { try { this.peer.destroy(); } catch {} this.peer = null; }
+      this.connected = false;
+    },
+    send(payload) {
+      if (this.connected && this.conn && this.conn.open) {
+        this.conn.send(payload);
+      }
+    }
   };
   function setNetStatus(t) { document.getElementById('netStatus').textContent = t; }
-  function handleNetMessage(msg) {
-    if (!running || msg.type !== 'rally_sync') return;
-    const target = balls[0];
-    target.dir = 1; target.x = 1 - Math.max(0.15, Math.min(0.85, msg.x ?? 0.5)); target.y = 0.10;
-    target.type = msg.ballType || 'normal'; target.speed = msg.speed || 0.72; target.chargeReq = !!msg.chargeReq; target.curve = 0; target.caught = false;
+  function handlePeerData(msg) {
+    if (!running || !msg || msg.type !== 'rally_sync') return;
+    const b = balls[0];
+    b.dir = 1;
+    b.x = 1 - Math.max(0.15, Math.min(0.85, msg.x ?? 0.5));
+    b.y = 0.10;
+    b.type = msg.ballType || 'normal';
+    b.speed = msg.speed || PULSE_SPEC[b.type].speed;
+    b.atk = msg.atk || PULSE_SPEC[b.type].atk;
+    b.chargeReq = !!msg.chargeReq;
+    b.curve = 0; b.caught = false;
     rallyCount++; setJudge('PEER RETURN!', '#00e5ff'); updateHud();
   }
-  document.getElementById('connectBtn').onclick = () => net.connect(document.getElementById('wsUrl').value.trim(), document.getElementById('roomCode').value.trim() || 'ROOM01');
-  document.getElementById('disconnectBtn').onclick = () => { net.disconnect(); setNetStatus('切断（LOCAL AI）'); };
+  document.getElementById('connectBtn').onclick = () => {
+    peerNet.connect(
+      document.getElementById('peerHost').value.trim(),
+      document.getElementById('roomCode').value.trim(),
+      document.getElementById('targetPeerId').value.trim()
+    );
+  };
+  document.getElementById('disconnectBtn').onclick = () => { peerNet.disconnect(); setNetStatus('切断（LOCAL AI）'); };
 
-  // --- Audio ---
+  // --- Audio (BGM + SE Suite) ---
   let audioCtx = null, noiseBuf = null, bgmTimer = 0, bgmStep = 0;
   function initAudio() {
     if (!audioCtx) {
@@ -195,10 +255,13 @@
   const seShieldDeflect = () => tone(680, 0.14, 'triangle', 0.18, 1280);
   const seNormalShot = () => tone(440, 0.07, 'triangle', 0.11, 580);
   const seFallback = () => tone(280, 0.09, 'square', 0.08, 180);
-  const seMiss = () => tone(160, 0.22, 'sawtooth', 0.2, 65);
+  const seMiss = () => { tone(160, 0.24, 'sawtooth', 0.22, 58); tone(310, 0.12, 'square', 0.08, 120); };
+  const seCountdown = final => final ? tone(880, 0.22, 'triangle', 0.2, 1320) : tone(520, 0.1, 'sine', 0.14);
+  const seVictory = () => { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => setTimeout(() => tone(f, 0.2, 'triangle', 0.16), i * 85)); };
+  const seDefeat = () => { [392, 349.23, 293.66, 196].forEach((f, i) => setTimeout(() => tone(f, 0.22, 'sawtooth', 0.14), i * 110)); };
 
   function tickBgm(dt) {
-    if (!audioCtx || !running) return;
+    if (!audioCtx || !running || countdownActive) return;
     const stepSec = (60 / selectedStage.bpm) / 2;
     bgmTimer += dt;
     if (bgmTimer >= stepSec) {
@@ -207,7 +270,7 @@
       if (bgmStep % 2 === 0) {
         const o = audioCtx.createOscillator(), g = audioCtx.createGain();
         o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(38, t + 0.12);
-        g.gain.setValueAtTime(0.26, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+        g.gain.setValueAtTime(0.24, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
         o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t + 0.17);
       }
       if (noiseBuf && (bgmStep % 2 === 1 || selectedStage.id === 'truecore')) {
@@ -216,8 +279,8 @@
         const g = audioCtx.createGain(); g.gain.setValueAtTime(0.04, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
         s.connect(f); f.connect(g); g.connect(audioCtx.destination); s.start(t); s.stop(t + 0.05);
       }
-      tone(selectedStage.bass[Math.floor(bgmStep / 2) % selectedStage.bass.length], stepSec * 0.9, selectedStage.world === 'core' ? 'sawtooth' : 'triangle', 0.075);
-      tone(selectedStage.arp[bgmStep % selectedStage.arp.length], stepSec * 0.7, 'sine', 0.045);
+      tone(selectedStage.bass[Math.floor(bgmStep / 2) % selectedStage.bass.length], stepSec * 0.9, selectedStage.world === 'core' ? 'sawtooth' : 'triangle', 0.07);
+      tone(selectedStage.arp[bgmStep % selectedStage.arp.length], stepSec * 0.7, 'sine', 0.042);
       bgmStep++;
     }
   }
@@ -239,41 +302,39 @@
   resize();
 
   const stars = Array.from({ length: 34 }, () => ({ x: Math.random(), y: Math.random(), z: 0.2 + Math.random() * 0.8, s: 1 + Math.random() * 2 }));
-  const MAX_HP = 100;
-  const CHARGE_REQ_SEC = 0.34;
-  let running = false, rafId = 0, prevTs = 0, bgScroll = 0;
-  let playerHp = MAX_HP, enemyHp = MAX_HP, rallyCount = 0;
+  const MAX_HP = 100, CHARGE_REQ_SEC = 0.34;
+  let running = false, countdownActive = false, rafId = 0, prevTs = 0, bgScroll = 0;
+  let playerHp = MAX_HP, enemyHp = MAX_HP, rallyCount = 0, shieldStreak = 0;
   let held = [false, false, false], chargeTime = [0, 0, 0], chargeSeTick = 0;
-  let judgeLabel = 'READY', judgeCol = '#ffd54f', flash = 0, flashCol = '#00e5ff', shake = 0;
-  let balls = [];
-  let activePointer = null;
+  let judgeLabel = 'READY', judgeCol = '#ffd54f', flash = 0, flashCol = '#00e5ff', shake = 0, hitStop = 0;
+  let balls = [], activePointer = null;
 
   const hud = document.getElementById('hud');
   const topControls = document.getElementById('topControls');
   const lobby = document.getElementById('lobbyScreen');
+  const banner = document.getElementById('bannerOverlay');
+  const bannerTitle = document.getElementById('bannerTitle');
+  const bannerSub = document.getElementById('bannerSub');
 
   document.getElementById('flipLayoutBtn').onclick = () => { leftHanded = !leftHanded; };
-  document.getElementById('retreatBtn').onclick = () => { endMatch('RETREAT'); };
+  document.getElementById('retreatBtn').onclick = () => { finishMatch('RETREAT', 'ABORTED', false); };
   const slotToEquip = slot => leftHanded ? 2 - slot : slot;
 
-  function makeBall(offsetY, dir, x) {
-    return { x, y: offsetY, dir, speed: 0.56 + (selectedStage.bpm - 120) * 0.0045, type: 'normal', chargeReq: false, curve: 0, caught: false };
-  }
-
   function resetBalls() {
-    const baseSpeed = 0.56 + (selectedStage.bpm - 120) * 0.0045;
     if (gameMode === 'buster') {
       balls = [
-        { x: 0.35, y: 0.22, dir: 1, speed: baseSpeed, type: 'normal', chargeReq: false, curve: 0, caught: false },
-        { x: 0.65, y: 0.04, dir: 1, speed: baseSpeed * 0.92, type: 'normal', chargeReq: false, curve: 0, caught: false }
+        { x: 0.35, y: 0.22, dir: 1, speed: PULSE_SPEC.normal.speed, atk: PULSE_SPEC.normal.atk, type: 'normal', chargeReq: false, curve: 0, caught: false },
+        { x: 0.65, y: 0.04, dir: 1, speed: PULSE_SPEC.normal.speed * 0.92, atk: PULSE_SPEC.normal.atk, type: 'normal', chargeReq: false, curve: 0, caught: false }
       ];
     } else {
-      balls = [makeBall(0.14, 1, 0.5)];
+      balls = [
+        { x: 0.5, y: 0.14, dir: 1, speed: PULSE_SPEC.normal.speed, atk: PULSE_SPEC.normal.atk, type: 'normal', chargeReq: false, curve: 0, caught: false }
+      ];
     }
   }
 
   function updateHud() {
-    document.getElementById('oppLabel').textContent = net.connected ? 'PEER (MIRROR)' : `AI: ${selectedStage.name}`;
+    document.getElementById('oppLabel').textContent = peerNet.connected ? `PEER (${peerNet.conn.peer})` : `AI: ${selectedStage.name}`;
     document.getElementById('enemyHpBar').style.width = `${Math.max(0, enemyHp / MAX_HP) * 100}%`;
     document.getElementById('enemyHpText').textContent = `${Math.max(0, Math.round(enemyHp))} / ${MAX_HP}`;
     document.getElementById('playerHpBar').style.width = `${Math.max(0, playerHp / MAX_HP) * 100}%`;
@@ -283,91 +344,125 @@
     const jt = document.getElementById('judgeText'); jt.textContent = judgeLabel; jt.style.color = judgeCol;
   }
 
-  function setJudge(txt, col, fCol = col, sh = 0) {
-    judgeLabel = txt; judgeCol = col; flash = 0.65; flashCol = fCol; shake = Math.max(shake, sh);
+  function setJudge(txt, col, fCol = col, sh = 0, hs = 0) {
+    judgeLabel = txt; judgeCol = col; flash = 0.65; flashCol = fCol; shake = Math.max(shake, sh); hitStop = Math.max(hitStop, hs);
     updateHud();
   }
 
   function startMatch() {
     initAudio();
-    playerHp = MAX_HP; enemyHp = MAX_HP; rallyCount = 0; bgmTimer = 0; bgmStep = 0;
-    held = [false, false, false]; chargeTime = [0, 0, 0]; activePointer = null;
+    playerHp = MAX_HP; enemyHp = MAX_HP; rallyCount = 0; shieldStreak = 0; bgmTimer = 0; bgmStep = 0;
+    held = [false, false, false]; chargeTime = [0, 0, 0]; activePointer = null; hitStop = 0;
     resetBalls();
     lobby.classList.remove('active'); hud.style.display = 'block'; topControls.style.display = 'flex';
-    setJudge(gameMode === 'buster' ? 'BUSTER: 1ST->N/S, 2ND->WAVE' : 'NORMAL RALLY', selectedStage.theme);
-    running = true; prevTs = 0;
+    running = true; countdownActive = true; prevTs = 0;
+    banner.classList.add('active');
+    const seq = [
+      { t: '3', s: 'BATTLEFIELD LOCK' },
+      { t: '2', s: 'PULSE SYNC' },
+      { t: '1', s: gameMode === 'buster' ? 'BUSTER 2-BALL MODE' : 'NORMAL RALLY MODE' },
+      { t: 'RALLY!', s: selectedStage.name }
+    ];
+    let i = 0;
+    const step = () => {
+      if (!running) return;
+      const cur = seq[i];
+      bannerTitle.textContent = cur.t; bannerSub.textContent = cur.s;
+      seCountdown(i === seq.length - 1);
+      i++;
+      if (i < seq.length) setTimeout(step, 520);
+      else setTimeout(() => { banner.classList.remove('active'); countdownActive = false; setJudge('GO!', selectedStage.theme); }, 360);
+    };
+    step();
     cancelAnimationFrame(rafId); rafId = requestAnimationFrame(loop);
   }
 
-  function endMatch(msg) {
-    running = false; cancelAnimationFrame(rafId);
-    hud.style.display = 'none'; topControls.style.display = 'none';
-    lobby.classList.add('active');
-    setNetStatus(`${msg}｜RALLY ${rallyCount}`);
+  function finishMatch(title, sub, isVictory) {
+    running = false; countdownActive = false; cancelAnimationFrame(rafId);
+    if (title === 'VICTORY') seVictory();
+    else if (title === 'DEFEAT') seDefeat();
+    bannerTitle.textContent = title;
+    bannerSub.textContent = `${sub}｜RALLY ${rallyCount}`;
+    banner.classList.add('active');
+    setTimeout(() => {
+      banner.classList.remove('active');
+      hud.style.display = 'none'; topControls.style.display = 'none';
+      lobby.classList.add('active');
+      setNetStatus(`${title}｜${sub}｜RALLY ${rallyCount}`);
+    }, 1500);
   }
 
-  function applyDamage(target, dmg, label, col, sh = 6) {
+  function applyDamage(target, dmg, label, col, sh = 6, hs = 0.04) {
     if (target === 'player') {
       playerHp = Math.max(0, playerHp - dmg);
-      seMiss(); setJudge(`${label} -${Math.round(dmg)}`, '#ff3355', '#ff2a85', sh);
-      if (playerHp <= 0) { endMatch('DEFEAT'); return true; }
+      seMiss(); setJudge(`${label} -${Math.round(dmg)}`, '#ff3355', '#ff2a85', sh, hs);
+      if (playerHp <= 0) { finishMatch('DEFEAT', 'ENERGY DEPLETED', false); return true; }
     } else {
       enemyHp = Math.max(0, enemyHp - dmg);
-      setJudge(`OPP ${label} -${Math.round(dmg)}`, col, col, 3);
-      if (enemyHp <= 0) { endMatch('VICTORY!'); return true; }
+      setJudge(`OPP ${label} -${Math.round(dmg)}`, col, col, 3, 0.02);
+      if (enemyHp <= 0) { finishMatch('VICTORY', 'FIELD CLEAR', true); return true; }
     }
     return false;
   }
 
-  // Priority target: closest incoming ball to player hit line
   function getPriorityIncomingIndex() {
     let bestIdx = -1, bestY = -1;
     for (let i = 0; i < balls.length; i++) {
       const b = balls[i];
-      if (b.dir === 1 && b.y >= 0.72 && b.y <= 1.12 && b.y > bestY) {
-        bestY = b.y; bestIdx = i;
-      }
+      if (b.dir === 1 && b.y >= 0.72 && b.y <= 1.12 && b.y > bestY) { bestY = b.y; bestIdx = i; }
     }
     return bestIdx;
   }
-
-  function getCaughtBall() {
-    return balls.find(b => b.caught) || null;
-  }
+  const getCaughtBall = () => balls.find(b => b.caught) || null;
 
   function launchBall(b, equipIdx, chargeCompleted) {
     rallyCount++;
     b.caught = false;
     const wasSpecial = b.type !== 'normal';
+    const incomingSpec = PULSE_SPEC[b.type] || PULSE_SPEC.normal;
 
-    if (b.chargeReq) {
-      if (chargeCompleted || equipIdx === 0) {
-        if (b.type === 'shield') {
-          playerHp = Math.min(MAX_HP, playerHp + 16);
-          seShieldDeflect(); setJudge('SHIELD DEFLECT +16', '#38bdf8', '#38bdf8', 5);
-        } else {
-          seSmash(); setJudge('SMASH COUNTER!', '#ffd54f', '#ffd54f', 7);
-        }
+    // Incoming defense & shield heal (capped to avoid infinite heal)
+    if (b.chargeReq || equipIdx === 0) {
+      if (equipIdx === 0) {
+        shieldStreak++;
+        const healScale = shieldStreak === 1 ? 0.9 : (shieldStreak === 2 ? 0.5 : 0.25);
+        const heal = Math.round(incomingSpec.missDmg * healScale);
+        playerHp = Math.min(MAX_HP, playerHp + heal);
+        seShieldDeflect();
+        setJudge(`GUARD +${heal}`, '#38bdf8', '#38bdf8', 5, 0.03);
+      } else if (chargeCompleted) {
+        shieldStreak = 0;
+        seSmash();
+        setJudge('SMASH PARRY!', '#ffd54f', '#ffd54f', 7, 0.04);
       } else {
-        if (applyDamage('player', b.type === 'wave' ? 24 : 18, 'CHARGE FAIL', '#ff3355', 9)) return;
+        shieldStreak = 0;
+        if (applyDamage('player', Math.round(incomingSpec.missDmg * 0.65), 'CHARGE FAIL', '#ff3355', 9, 0.06)) return;
+      }
+    } else {
+      shieldStreak = 0;
+      if (equipIdx === 2) {
+        const graze = Math.round(incomingSpec.missDmg * 0.2);
+        if (graze > 0 && applyDamage('player', graze, 'GRAZE', '#94a3b8', 2, 0.01)) return;
       }
     }
 
-    let outType = 'normal', outSpeed = Math.min(1.28, b.speed * 1.05 + 0.02), chargeReq = false, curve = 0;
+    // Outgoing ball selection (spec v1.7: normal=12, wave=26, shield=6)
+    let outType = 'normal', outSpeed = PULSE_SPEC.normal.speed, outAtk = PULSE_SPEC.normal.atk, chargeReq = false, curve = 0;
     if (!wasSpecial && equipIdx === 1 && chargeCompleted) {
-      outType = 'wave'; outSpeed = 1.28; chargeReq = true;
-      seSmash(); setJudge('WAVE SMASH!', '#ffd54f', '#ffd54f', 8);
+      outType = 'wave'; outSpeed = PULSE_SPEC.wave.speed; outAtk = PULSE_SPEC.wave.atk; chargeReq = true;
+      seSmash(); setJudge('WAVE SMASH (26)!', '#ffd54f', '#ffd54f', 8, 0.05);
     } else if (!wasSpecial && equipIdx === 0) {
-      outType = 'shield'; outSpeed = 0.62; chargeReq = true; curve = (Math.random() < 0.5 ? -1 : 1) * 0.42; // Slow curve
-      seShieldDeflect(); setJudge('SHIELD CURVE!', '#38bdf8', '#38bdf8', 5);
+      outType = 'shield'; outSpeed = PULSE_SPEC.shield.speed; outAtk = PULSE_SPEC.shield.atk; chargeReq = true;
+      curve = (Math.random() < 0.5 ? -1 : 1) * 0.44;
+      seShieldDeflect(); setJudge('SHIELD CURVE (6)!', '#38bdf8', '#38bdf8', 5, 0.02);
     } else {
-      if (equipIdx === 1 && !chargeCompleted) { seFallback(); setJudge('FALLBACK -> NORMAL', '#cbd5e1'); }
-      else { seNormalShot(); setJudge(wasSpecial ? 'RESET -> NORMAL' : 'NORMAL SHOT', '#00e5ff'); }
+      if (equipIdx === 1 && !chargeCompleted) { seFallback(); setJudge('FALLBACK -> NORMAL (12)', '#cbd5e1'); }
+      else { seNormalShot(); setJudge(wasSpecial ? 'RESET -> NORMAL (12)' : 'NORMAL (12)', '#00e5ff'); }
     }
 
     const outX = 0.25 + equipIdx * 0.25;
-    b.dir = -1; b.y = 0.92; b.type = outType; b.speed = outSpeed; b.chargeReq = chargeReq; b.curve = curve; b.x = outX;
-    net.send({ type: 'rally_sync', seq: ++net.seq, x: outX, ballType: outType, speed: outSpeed, chargeReq });
+    b.dir = -1; b.y = 0.92; b.type = outType; b.speed = outSpeed; b.atk = outAtk; b.chargeReq = chargeReq; b.curve = curve; b.x = outX;
+    peerNet.send({ type: 'rally_sync', seq: ++peerNet.seq, x: outX, ballType: outType, speed: outSpeed, atk: outAtk, chargeReq });
     updateHud();
   }
 
@@ -380,7 +475,7 @@
   }
 
   canvas.addEventListener('pointerdown', e => {
-    e.preventDefault(); if (!running) return;
+    e.preventDefault(); if (!running || countdownActive) return;
     const r = canvas.getBoundingClientRect();
     const y = e.clientY - r.top;
     if (y > padBot) return;
@@ -389,26 +484,19 @@
     activePointer = { id: e.pointerId, startY: y, equipIdx, triggeredFlick: false };
     held[equipIdx] = true; chargeTime[equipIdx] = 0; chargeSeTick = 0;
 
-    // Priority target: if already catching a ball, keep charging it
     if (getCaughtBall()) return;
-
     const pIdx = getPriorityIncomingIndex();
     if (pIdx >= 0) {
       const b = balls[pIdx];
-      if (equipIdx === 1) {
-        b.caught = true; seCatch(); setJudge('1ST LOCKED: HOLD TO CHARGE', '#ffd54f');
-      } else if (equipIdx === 0) {
-        launchBall(b, 0, true);
-      } else {
-        launchBall(b, 2, false);
-      }
+      if (equipIdx === 1) { b.caught = true; seCatch(); setJudge('1ST LOCKED: HOLD TO CHARGE', '#ffd54f'); }
+      else if (equipIdx === 0) launchBall(b, 0, true);
+      else launchBall(b, 2, false);
     }
   }, { passive: false });
 
   canvas.addEventListener('pointermove', e => {
-    if (!running || !activePointer || activePointer.id !== e.pointerId) return;
-    const r = canvas.getBoundingClientRect();
-    const y = e.clientY - r.top;
+    if (!running || countdownActive || !activePointer || activePointer.id !== e.pointerId) return;
+    const y = e.clientY - canvas.getBoundingClientRect().top;
     if (!activePointer.triggeredFlick && activePointer.startY - y > 36) {
       activePointer.triggeredFlick = true;
       held = [false, false, false];
@@ -421,14 +509,11 @@
 
   function releasePtr(e) {
     if (!activePointer || activePointer.id !== e.pointerId) return;
-    const equipIdx = activePointer.equipIdx;
-    const flicked = activePointer.triggeredFlick;
+    const equipIdx = activePointer.equipIdx, flicked = activePointer.triggeredFlick;
     const completed = chargeTime[1] >= CHARGE_REQ_SEC;
     activePointer = null;
     const caught = getCaughtBall();
-    if (!flicked && caught) {
-      launchBall(caught, equipIdx === 1 && completed ? 1 : 2, completed);
-    }
+    if (!flicked && caught) launchBall(caught, equipIdx === 1 && completed ? 1 : 2, completed);
     held = [false, false, false];
   }
   canvas.addEventListener('pointerup', releasePtr);
@@ -439,16 +524,16 @@
     const wasSpecial = b.type !== 'normal';
     const roll = Math.random();
     if (!wasSpecial && roll > selectedStage.aiSkill * 0.68) {
-      const isWave = Math.random() < 0.6;
+      const isWave = Math.random() < 0.55;
       if (isWave) {
-        if (applyDamage('enemy', 10, 'WAVE', '#ffd54f', 4)) return;
-        Object.assign(b, { x: 0.5, y: 0.08, dir: 1, speed: 1.18, type: 'wave', chargeReq: true, curve: 0, caught: false });
+        if (applyDamage('enemy', 10, 'WAVE', '#ffd54f', 4, 0.02)) return;
+        Object.assign(b, { x: 0.5, y: 0.08, dir: 1, speed: PULSE_SPEC.wave.speed * 0.92, atk: PULSE_SPEC.wave.atk, type: 'wave', chargeReq: true, curve: 0, caught: false });
       } else {
         enemyHp = Math.min(MAX_HP, enemyHp + 8);
-        Object.assign(b, { x: 0.25, y: 0.08, dir: 1, speed: 0.62, type: 'shield', chargeReq: true, curve: 0.35, caught: false });
+        Object.assign(b, { x: 0.25, y: 0.08, dir: 1, speed: PULSE_SPEC.shield.speed, atk: PULSE_SPEC.shield.atk, type: 'shield', chargeReq: true, curve: 0.35, caught: false });
       }
     } else {
-      Object.assign(b, { x: 0.25 + Math.random() * 0.5, y: 0.08, dir: 1, speed: Math.min(1.2, b.speed * 1.04), type: 'normal', chargeReq: false, curve: 0, caught: false });
+      Object.assign(b, { x: 0.25 + Math.random() * 0.5, y: 0.08, dir: 1, speed: PULSE_SPEC.normal.speed, atk: PULSE_SPEC.normal.atk, type: 'normal', chargeReq: false, curve: 0, caught: false });
     }
     updateHud();
   }
@@ -475,45 +560,51 @@
 
   function loop(ts) {
     if (!running) return;
-    const dt = Math.min(0.05, prevTs ? (ts - prevTs) / 1000 : 0.016);
+    const rawDt = Math.min(0.05, prevTs ? (ts - prevTs) / 1000 : 0.016);
     prevTs = ts;
-    tickBgm(dt);
-    flash = Math.max(0, flash - dt * 2.2);
-    shake = Math.max(0, shake - dt * 28);
-    for (let i = 0; i < 3; i++) if (held[i]) chargeTime[i] += dt;
+    tickBgm(rawDt);
+    flash = Math.max(0, flash - rawDt * 2.2);
+    shake = Math.max(0, shake - rawDt * 28);
+
+    let dt = rawDt;
+    if (hitStop > 0) { hitStop = Math.max(0, hitStop - rawDt); dt = 0; }
+
+    for (let i = 0; i < 3; i++) if (held[i]) chargeTime[i] += rawDt;
 
     const caught = getCaughtBall();
-    if (caught) {
+    if (caught && !countdownActive) {
       const p = Math.min(1, chargeTime[1] / CHARGE_REQ_SEC);
-      chargeSeTick += dt;
+      chargeSeTick += rawDt;
       if (chargeSeTick >= 0.09) { chargeSeTick = 0; seCharging(p); }
       if (p >= 1 && !held[1]) launchBall(caught, 1, true);
     }
 
-    for (const b of balls) {
-      if (b.caught) continue;
-      b.y += b.dir * b.speed * dt;
-      const curveOffset = b.curve ? Math.sin(b.y * Math.PI) * b.curve * dt : Math.sin(b.y * Math.PI * 2) * 0.12 * dt;
-      b.x = Math.max(0.15, Math.min(0.85, b.x + curveOffset));
+    if (!countdownActive && dt > 0) {
+      for (const b of balls) {
+        if (b.caught) continue;
+        b.y += b.dir * b.speed * dt;
+        const curveOffset = b.curve ? Math.sin(b.y * Math.PI) * b.curve * dt : Math.sin(b.y * Math.PI * 2) * 0.12 * dt;
+        b.x = Math.max(0.15, Math.min(0.85, b.x + curveOffset));
 
-      if (b.dir === 1 && b.y > 1.08) {
-        const missDmg = b.type === 'wave' ? 30 : (b.type === 'shield' ? 20 : 15);
-        if (applyDamage('player', missDmg, 'MISS', '#ff3355', 10)) return;
-        b.dir = -1; b.y = 0.88; b.type = 'normal'; b.chargeReq = false; b.curve = 0;
-      }
-      if (b.dir === -1 && b.y < 0.08) {
-        if (net.connected) { b.dir = 1; b.y = 0.09; }
-        else {
-          const hitDmg = b.type === 'wave' ? 22 : (b.type === 'shield' ? 14 : 11);
-          if (applyDamage('enemy', hitDmg, 'HIT', '#00e5ff', 4)) return;
-          aiReturn(b);
+        if (b.dir === 1 && b.y > 1.08) {
+          const missDmg = (PULSE_SPEC[b.type] || PULSE_SPEC.normal).missDmg;
+          if (applyDamage('player', missDmg, 'MISS', '#ff3355', 10, 0.06)) return;
+          b.dir = -1; b.y = 0.88; b.type = 'normal'; b.atk = PULSE_SPEC.normal.atk; b.chargeReq = false; b.curve = 0;
+        }
+        if (b.dir === -1 && b.y < 0.08) {
+          if (peerNet.connected) { b.dir = 1; b.y = 0.09; }
+          else {
+            const hitDmg = b.atk || PULSE_SPEC[b.type].atk;
+            if (applyDamage('enemy', hitDmg, 'HIT', '#00e5ff', 4, 0.02)) return;
+            aiReturn(b);
+          }
         }
       }
     }
 
     ctx.save();
     if (shake > 0.2) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
-    drawWorldBg(dt);
+    drawWorldBg(rawDt);
     if (flash > 0.02) { ctx.fillStyle = flashCol; ctx.globalAlpha = flash * 0.16; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
 
     ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 1.5;
