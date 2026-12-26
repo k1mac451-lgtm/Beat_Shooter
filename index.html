@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Beat Shooter 2 v3.0.1 (Yoke Cockpit, 2-Stage Charge Gauge & Force Aura)</title>
+<title>Beat Shooter 2 v3.0.3 (Yoke Cockpit, 2-Stage Charge Gauge & Force Aura)</title>
 <style>
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #03050d; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; touch-action: none; color: #fff; }
@@ -79,6 +79,7 @@
 
   <div id="topControls">
     <button class="mini-btn" id="flipLayoutBtn">L/R</button>
+    <button class="mini-btn" id="assistBtn">AST:ON</button>
     <button class="mini-btn" id="retreatBtn">撤退</button>
   </div>
 
@@ -90,7 +91,7 @@
   <!-- TITLE -->
   <section id="titleScreen" class="screen active">
     <div class="title-hero">
-      <div class="catch">PULSE DUEL SIMULATION // v3.0.1</div>
+      <div class="catch">PULSE DUEL SIMULATION // v3.0.3</div>
       <div class="logo">BEAT SHOOTER 2</div>
       <div class="credits">制作／美理慈庵<br>企画／料理長K</div>
     </div>
@@ -267,7 +268,7 @@
   ];
 
   const ALL_TRACKS = [...BASIC_TRACKS, ...BOSS_TRACKS];
-  const STORAGE_KEY = 'bs2_v301_unlocks';
+  const STORAGE_KEY = 'bs2_v303_unlocks';
 
   function loadUnlocks() {
     try {
@@ -536,10 +537,38 @@
     }
   }
   const seCatch = () => tone(520, 0.06, 'sine', 0.12, 740);
-  const seStandbyReady = () => tone(784, 0.09, 'triangle', 0.16, 1174.66);
-  const seCharging = (s2, p) => tone(s2 ? 520 + p * 560 : 260 + p * 260, 0.045, s2 ? 'square' : 'sawtooth', 0.06);
-  const seDangerTick = () => tone(1220, 0.04, 'square', 0.085, 860);
-  const seBurst = () => { toneAt(0, 180, 0.36, 'sawtooth', 0.28, 38); toneAt(0, 95, 0.32, 'square', 0.22, 28); };
+  // 1段階目完了 SE（チュイーン！）
+  const seStandbyReady = () => {
+    toneAt(0, 620, 0.20, 'sine', 0.18, 2240);
+    toneAt(0.025, 940, 0.18, 'triangle', 0.12, 2820);
+  };
+  // 2段階目（発動猶予）上昇パルスSE：p=0..1で限界値までピッチ＆鋭さが上昇
+  const seCharging = (s2, p) => {
+    if (!s2) {
+      toneAt(0, 260 + p * 280, 0.048, 'sawtooth', 0.065, 320 + p * 340, 2200);
+    } else {
+      const f = 440 * Math.pow(2, p * 2.15); // 440Hz -> 約1950Hz へ指数上昇
+      toneAt(0, f, 0.042, 'square', 0.075 + p * 0.045, f * 1.18, 5200);
+      toneAt(0, f * 0.5, 0.038, 'sawtooth', 0.055, f * 0.6);
+    }
+  };
+  const seDangerTick = (p = 0.85) => {
+    const f = 1480 + p * 920;
+    toneAt(0, f, 0.036, 'square', 0.11, f * 1.25, 6400);
+    toneAt(0.018, f * 0.5, 0.03, 'sawtooth', 0.08, f * 0.45);
+  };
+  // バースト自爆 SE（ズギュン！）
+  const seBurst = () => {
+    toneAt(0, 1480, 0.09, 'sawtooth', 0.30, 88, 4200);
+    toneAt(0.02, 420, 0.42, 'square', 0.28, 32, 1600);
+    toneAt(0, 140, 0.48, 'sawtooth', 0.34, 24, 480);
+    if (audioCtx && noiseBuf && masterGain && masterVol > 0) {
+      const t = audioCtx.currentTime, s = audioCtx.createBufferSource(); s.buffer = noiseBuf;
+      const lp = audioCtx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(2200, t); lp.frequency.exponentialRampToValueAtTime(240, t + 0.36);
+      const g = audioCtx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.32, t + 0.004); g.gain.exponentialRampToValueAtTime(0.001, t + 0.38);
+      s.connect(lp); lp.connect(g); g.connect(masterGain); s.start(t); s.stop(t + 0.40);
+    }
+  };
   const seChargeShot = () => { toneAt(0, 220, 0.28, 'sawtooth', 0.25, 1480, 4200); toneAt(0.02, 660, 0.22, 'square', 0.14, 1760); };
   const seReflectShield = () => {
     const now = performance.now(); if (now - lastShieldSeAt < 65) return; lastShieldSeAt = now;
@@ -684,7 +713,7 @@
   const getSuperLevel = () => (playerHp <= PLAYER_MAX_HP * 0.35) ? 3 : Math.floor(superGauge / 100);
   const canUseChargeShot = () => getSuperLevel() >= 1;
   function addSuperGauge(amount) { superGauge = Math.max(0, Math.min(300, superGauge + amount)); }
-  let held = [false, false, false], chargeTime = [0, 0, 0], chargeSeTick = 0, standbyNotified = false;
+  let held = [false, false, false], chargeTime = [0, 0, 0], chargeSeTick = 0, standbyNotified = false, chargeAssist = true;
   let judgeLabel = 'STANDBY', judgeCol = '#ffd54f', flash = 0, flashCol = '#00e5ff', shake = 0, hitStop = 0;
   let balls = [], activePointer = null, enemyX = 0.5, enemyTilt = 0, enemyHitFlash = 0;
   let waveBeams = [], sparks = [], koSeq = null, matchToken = 0;
@@ -693,6 +722,7 @@
   const banner = document.getElementById('bannerOverlay'), bannerTitle = document.getElementById('bannerTitle'), bannerSub = document.getElementById('bannerSub');
 
   document.getElementById('flipLayoutBtn').onclick = () => { leftHanded = !leftHanded; };
+  document.getElementById('assistBtn').onclick = () => { chargeAssist = !chargeAssist; document.getElementById('assistBtn').textContent = chargeAssist ? 'AST:ON' : 'AST:OFF'; setJudge(chargeAssist ? 'ASSIST ON' : 'ASSIST OFF', '#38bdf8'); };
   document.getElementById('retreatBtn').onclick = () => { if (koSeq || endingActive) return; matchToken++; running = false; countdownActive = false; banner.classList.remove('active'); cancelAnimationFrame(rafId); hud.style.display = 'none'; topControls.style.display = 'none'; showScreen('title'); };
   const slotToEquip = s => leftHanded ? 2 - s : s;
 
@@ -844,11 +874,11 @@
   }
   const getCaughtBall = () => balls.find(b => b.caught) || null;
   function evalWaveCharge(tSec) {
-    if (tSec < CHARGE_STAGE1_SEC) return { ok: false, atk: 12, label: 'FALLBACK (12)' };
-    const p2 = (tSec - CHARGE_STAGE1_SEC) / CHARGE_STAGE2_SEC;
-    if (p2 >= 0.82) return { ok: true, atk: 30, label: 'WAVE MAX (30)' };
-    if (p2 >= 0.55) return { ok: true, atk: 25, label: 'WAVE GREAT (25)' };
-    return { ok: true, atk: 20, label: 'WAVE HIT (20)' };
+    if (tSec < CHARGE_STAGE1_SEC) return { ok: false, atk: 12, tier: 'YELLOW', label: 'FALLBACK (12)' };
+    const p2 = Math.min(1, (tSec - CHARGE_STAGE1_SEC) / CHARGE_STAGE2_SEC);
+    if (p2 >= 0.78) return { ok: true, atk: 30, tier: 'RED MAX', label: 'WAVE MAX (30)' };
+    if (p2 >= 0.45) return { ok: true, atk: 25, tier: 'RED HI', label: 'WAVE GREAT (25)' };
+    return { ok: true, atk: 20, tier: 'RED IN', label: 'WAVE HIT (20)' };
   }
   function triggerChargeBurst(b) {
     b.caught = false; held = [false, false, false]; activePointer = null; standbyNotified = false;
@@ -1017,19 +1047,19 @@
   }
 
   function drawTwoStageChargeGauge(tSec, active) {
-    const gw = Math.min(260, W * 0.68), gh = 14;
-    const gx = (W - gw) * 0.5, gy = H * 0.725;
+    const gw = Math.min(296, W * 0.78), gh = 18;
+    const gx = (W - gw) * 0.5, gy = H * 0.718;
     const unlocked = canUseChargeShot();
     const desperate = playerHp <= PLAYER_MAX_HP * 0.35;
     ctx.save();
-    ctx.fillStyle = 'rgba(4,8,18,0.88)';
-    ctx.fillRect(gx - 2, gy - 2, gw + 4, gh + 4);
+    ctx.fillStyle = 'rgba(4,8,18,0.92)';
+    ctx.fillRect(gx - 3, gy - 3, gw + 6, gh + 6);
     if (!active) {
       const lv = getSuperLevel();
       const ratio = desperate ? 1 : Math.min(1, superGauge / 300);
       ctx.strokeStyle = unlocked ? '#ffd54f' : 'rgba(148,163,184,0.45)';
       ctx.lineWidth = unlocked ? 2.2 : 1.4;
-      ctx.strokeRect(gx - 2, gy - 2, gw + 4, gh + 4);
+      ctx.strokeRect(gx - 3, gy - 3, gw + 6, gh + 6);
       const grad = ctx.createLinearGradient(gx, gy, gx + gw, gy);
       if (desperate) { grad.addColorStop(0, '#ff2a85'); grad.addColorStop(1, '#ffd54f'); }
       else if (lv >= 3) { grad.addColorStop(0, '#ffd54f'); grad.addColorStop(1, '#ffffff'); }
@@ -1038,34 +1068,51 @@
       ctx.fillStyle = grad;
       ctx.fillRect(gx, gy, gw * ratio, gh);
       ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 1.4;
-      [1/3, 2/3].forEach(f => { const lx = gx + gw * f; ctx.beginPath(); ctx.moveTo(lx, gy - 2); ctx.lineTo(lx, gy + gh + 2); ctx.stroke(); });
+      [1/3, 2/3].forEach(f => { const lx = gx + gw * f; ctx.beginPath(); ctx.moveTo(lx, gy - 3); ctx.lineTo(lx, gy + gh + 3); ctx.stroke(); });
       ctx.fillStyle = unlocked ? '#050814' : '#e2e8f0';
-      ctx.font = '900 9px sans-serif'; ctx.textAlign = 'center';
+      ctx.font = '900 9.5px sans-serif'; ctx.textAlign = 'center';
       const lvLabel = lv >= 3 ? 'MAX' : (lv === 2 ? 'レベル２' : (lv === 1 ? 'レベル１' : 'レベル０'));
       const txt = desperate ? 'LIMITER RELEASED — MAX ∞' : (lv >= 3 ? 'MAX — RELEASE!' : `${lvLabel} (${Math.round(superGauge % 100)}%)`);
-      ctx.fillText(txt, W * 0.5, gy + 10.5);
+      ctx.fillText(txt, W * 0.5, gy + 12.5);
       ctx.restore();
       return;
     }
     const inStage2 = tSec >= CHARGE_STAGE1_SEC;
     const p1 = Math.min(1, tSec / CHARGE_STAGE1_SEC);
     const p2 = inStage2 ? Math.min(1, (tSec - CHARGE_STAGE1_SEC) / CHARGE_STAGE2_SEC) : 0;
-    const danger = inStage2 && p2 > 0.75;
-    ctx.strokeStyle = danger ? '#ff2a85' : (inStage2 ? '#ffd54f' : 'rgba(148,163,184,0.45)');
-    ctx.lineWidth = 1.6;
-    ctx.strokeRect(gx - 2, gy - 2, gw + 4, gh + 4);
-    const s1W = gw * 0.38, s2W = gw - s1W;
-    ctx.fillStyle = '#38bdf8'; ctx.fillRect(gx, gy, s1W * p1, gh);
+    const redPct = Math.round(p2 * 100);
+    const assistZone = inStage2 && p2 >= 0.90;
+    const blink = Math.floor(frameTs / 65) % 2 === 0;
+
+    // 1段階目（土台）：黄色バー1本がMAX（100%）まで溜まる
+    ctx.fillStyle = 'rgba(255,213,79,0.16)';
+    ctx.fillRect(gx, gy, gw, gh);
+    ctx.fillStyle = '#ffd54f';
+    ctx.fillRect(gx, gy, gw * p1, gh);
+
+    // 2段階目（オーバーレイ）：赤ゲージが黄色の上から塗りつぶして進行
     if (inStage2) {
-      const g = ctx.createLinearGradient(gx + s1W, gy, gx + gw, gy);
-      g.addColorStop(0, '#ffd54f'); g.addColorStop(0.75, '#ffd54f'); g.addColorStop(1, '#ff2a85');
-      ctx.fillStyle = g; ctx.fillRect(gx + s1W, gy, s2W * p2, gh);
+      ctx.fillStyle = assistZone && chargeAssist ? (blink ? '#ffffff' : '#ff2a85') : '#ff2a85';
+      ctx.fillRect(gx, gy, gw * p2, gh);
     }
-    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(gx + s1W, gy - 2); ctx.lineTo(gx + s1W, gy + gh + 2); ctx.stroke();
-    ctx.fillStyle = danger ? '#ff85b3' : (inStage2 ? '#ffd54f' : '#cbd5e1');
-    ctx.font = '900 9px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(danger ? 'DANGER! SLOW BURST!!' : (inStage2 ? 'STAGE 2 : SLOW CHARGE' : 'STAGE 1 : LOCKING'), W * 0.5, gy - 6);
+
+    // アシスト発動ライン（94%地点）
+    const astX = gx + gw * 0.94;
+    ctx.strokeStyle = chargeAssist ? '#38bdf8' : 'rgba(255,255,255,0.45)';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(astX, gy - 3); ctx.lineTo(astX, gy + gh + 3); ctx.stroke();
+
+    ctx.strokeStyle = assistZone ? '#ff2a85' : (inStage2 ? '#ff5277' : '#ffd54f');
+    ctx.lineWidth = assistZone ? 3 : 2;
+    ctx.strokeRect(gx - 3, gy - 3, gw + 6, gh + 6);
+
+    const evalNow = evalWaveCharge(tSec);
+    ctx.font = '900 10px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = !inStage2 ? '#ffd54f' : (assistZone ? '#ff85b3' : '#ff5277');
+    const label = !inStage2
+      ? `STAGE 1 YELLOW ${Math.round(p1 * 100)}%`
+      : (chargeAssist && assistZone ? `ASSIST SNAP! RED ${redPct}%` : `STAGE 2 RED ${redPct}% [${evalNow.tier}]`);
+    ctx.fillText(label, W * 0.5, gy - 7);
     ctx.restore();
   }
 
@@ -1127,9 +1174,17 @@
     if (caught && !countdownActive) {
       const ct = chargeTime[1];
       if (!standbyNotified && ct >= CHARGE_STAGE1_SEC) { standbyNotified = true; seStandbyReady(); setJudge('WAVE READY', PULSE_COLORS.wave); }
+      const p2Now = (ct - CHARGE_STAGE1_SEC) / CHARGE_STAGE2_SEC;
+      if (chargeAssist && ct >= CHARGE_STAGE1_SEC && p2Now >= 0.94) {
+        const snapEval = evalWaveCharge(ct);
+        held = [false, false, false]; activePointer = null; chargeTime = [0, 0, 0];
+        launchBall(caught, 1, snapEval.ok ? snapEval : { ok: true, atk: 30, label: 'WAVE MAX (30)' });
+        setJudge('ASSIST SNAP!', '#38bdf8', '#38bdf8', 8, 0.03);
+        rafId = requestAnimationFrame(loop); return;
+      }
       if (ct >= CHARGE_STAGE1_SEC + CHARGE_STAGE2_SEC) { triggerChargeBurst(caught); rafId = requestAnimationFrame(loop); return; }
       const p = inChargeStage2 ? (ct - CHARGE_STAGE1_SEC) / CHARGE_STAGE2_SEC : ct / CHARGE_STAGE1_SEC;
-      chargeSeTick += rawDt; if (chargeSeTick >= 0.09) { chargeSeTick = 0; if (inChargeStage2 && p > 0.75) seDangerTick(); else seCharging(inChargeStage2, p); }
+      const tickInterval = inChargeStage2 ? Math.max(0.032, 0.095 - p * 0.062) : 0.09; chargeSeTick += rawDt; if (chargeSeTick >= tickInterval) { chargeSeTick = 0; if (inChargeStage2 && p > 0.78) seDangerTick(p); else seCharging(inChargeStage2, p); }
     }
     if (!countdownActive && simDt > 0) {
       for (const b of balls) {
