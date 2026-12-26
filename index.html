@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Beat Shooter 2 v2.6 (Yoke Cockpit, 2-Stage Charge Gauge & Force Aura)</title>
+<title>Beat Shooter 2 v2.7 (Yoke Cockpit, 2-Stage Charge Gauge & Force Aura)</title>
 <style>
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #03050d; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; touch-action: none; color: #fff; }
@@ -90,7 +90,7 @@
   <!-- TITLE -->
   <section id="titleScreen" class="screen active">
     <div class="title-hero">
-      <div class="catch">PULSE DUEL SIMULATION // v2.6</div>
+      <div class="catch">PULSE DUEL SIMULATION // v2.7</div>
       <div class="logo">BEAT SHOOTER 2</div>
       <div class="credits">制作／美理慈庵<br>企画／料理長K</div>
     </div>
@@ -193,6 +193,7 @@
       <div class="row" id="soundTransport" style="display:none;">
         <button class="btn btn-sec" id="soundPlayBtn" style="flex:1;">再生</button>
         <button class="btn btn-sec" id="soundLoopBtn">LOOP: ON</button>
+        <button class="btn btn-sec" id="soundAllBtn">ALL REPEAT: OFF</button>
         <button class="btn btn-sec" id="soundStopBtn">停止</button>
       </div>
       <div class="status" id="soundMeta"></div>
@@ -271,7 +272,7 @@
   ];
 
   const ALL_TRACKS = [...BASIC_TRACKS, ...BOSS_TRACKS];
-  const STORAGE_KEY = 'bs2_v26_unlocks';
+  const STORAGE_KEY = 'bs2_v27_unlocks';
 
   function loadUnlocks() {
     try {
@@ -417,7 +418,7 @@
   // --- Audio ---
   let audioCtx = null, noiseBuf = null, masterGain = null, bgmTimer = 0, bgmStep = 0;
   let endingActive = false, endingTimer = 0, endingStep = 0, endingLoops = 0;
-  let previewRemix = false, previewLoop = true, previewIv = null, previewStep = 0;
+  let previewRemix = false, previewLoop = true, previewAll = false, previewIv = null, previewStep = 0;
   const ENDING_MELODY = [523.25, 659.25, 783.99, 987.77, 1046.5, 987.77, 783.99, 659.25, 587.33, 739.99, 880, 1046.5, 987.77, 880, 783.99, 659.25];
 
   function initAudio() {
@@ -455,9 +456,10 @@
   function playTrackStep(tr, isRemix, step) {
     const rhythm = isRemix ? tr.rhythmRemix : tr.rhythmNorm, synth = isRemix ? tr.synthRemix : tr.synthNorm;
     const bar = Math.floor(step / 16);
-    const rootShift = (bar % 4 === 3) ? 1.12246 : (bar % 4 === 2 ? 1.25 : 1.0);
-    const root = tr.bass[Math.floor(step / 4) % tr.bass.length] * rootShift;
-    const arp = tr.arp[(step + (bar % 2) * 3) % tr.arp.length];
+    const phrase = bar % 8; // 8-bar (128-step) extended loop
+    const rootShifts = [1.0, 1.0, 1.25, 1.12246, 0.8909, 1.0, 1.3348, 1.12246];
+    const root = tr.bass[Math.floor(step / 4) % tr.bass.length] * rootShifts[phrase];
+    const arp = tr.arp[(step + (phrase % 3) * 2) % tr.arp.length] * (phrase >= 4 ? 1.12246 : 1.0);
     const swing = (rhythm === 'jazzfunk' || rhythm === 'funk') && step % 2 === 1, noteFreq = swing ? arp * 1.015 : arp;
     if (rhythm === 'ambient') {
       if (step % 16 === 0) drumKick(0.26);
@@ -486,6 +488,7 @@
   const seReflectShield = () => { tone(880, 0.16, 'sine', 0.2, 1760); tone(440, 0.12, 'triangle', 0.12, 990); };
   const seNormalShot = () => { tone(390, 0.08, 'square', 0.11, 260, 2200); };
   const seFallback = () => tone(280, 0.09, 'square', 0.09, 180);
+  const seLocked = () => { tone(190, 0.08, 'square', 0.14, 150); setTimeout(() => tone(160, 0.1, 'square', 0.12, 130), 75); };
   const seDamageHit = () => { tone(120, 0.34, 'sawtooth', 0.32, 34, 900); if (audioCtx && noiseBuf && masterGain && masterVol > 0) { const t = audioCtx.currentTime, s = audioCtx.createBufferSource(); s.buffer = noiseBuf; const g = audioCtx.createGain(); g.gain.setValueAtTime(0.22, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18); s.connect(g); g.connect(masterGain); s.start(t); s.stop(t + 0.19); } };
   const seCountdown = f => f ? tone(920, 0.24, 'triangle', 0.22, 1420) : tone(540, 0.11, 'sine', 0.15);
   const seKoBoom = () => { tone(140, 0.55, 'sawtooth', 0.32, 32); };
@@ -524,13 +527,37 @@
   document.getElementById('soundTrackSelect').onchange = updateSoundMeta;
   document.getElementById('soundVerBtn').onclick = () => { previewRemix = !previewRemix; document.getElementById('soundVerBtn').textContent = `VER: ${previewRemix ? 'REMIX' : 'NORM'}`; updateSoundMeta(); };
   document.getElementById('soundLoopBtn').onclick = () => { previewLoop = !previewLoop; document.getElementById('soundLoopBtn').textContent = `LOOP: ${previewLoop ? 'ON' : 'OFF'}`; };
+  document.getElementById('soundAllBtn').onclick = () => { previewAll = !previewAll; document.getElementById('soundAllBtn').textContent = `ALL REPEAT: ${previewAll ? 'ON' : 'OFF'}`; };
   document.getElementById('soundStopBtn').onclick = stopSoundPreview;
-  document.getElementById('soundPlayBtn').onclick = () => {
-    initAudio(); stopSoundPreview(); const v = document.getElementById('soundTrackSelect').value; previewStep = 0;
-    if (v === 'ending') { previewIv = setInterval(() => { tone(ENDING_MELODY[previewStep % ENDING_MELODY.length], 0.3, 'triangle', 0.14); previewStep++; if (!previewLoop && previewStep >= ENDING_MELODY.length) stopSoundPreview(); }, 240); return; }
-    const tr = ALL_TRACKS[Number(v)] || ALL_TRACKS[0], ms = ((60 / (tr.bpm * (previewRemix ? 1.06 : 1))) / 4) * 1000;
-    previewIv = setInterval(() => { playTrackStep(tr, previewRemix, previewStep++); if (!previewLoop && previewStep >= 64) stopSoundPreview(); }, ms);
-  };
+  function playSelectedPreview() {
+    initAudio(); stopSoundPreview();
+    const sel = document.getElementById('soundTrackSelect');
+    const v = sel.value; previewStep = 0;
+    if (v === 'ending') {
+      previewIv = setInterval(() => {
+        tone(ENDING_MELODY[previewStep % ENDING_MELODY.length], 0.3, 'triangle', 0.14); previewStep++;
+        if (previewStep >= ENDING_MELODY.length) {
+          if (previewAll) { sel.value = '0'; updateSoundMeta(); playSelectedPreview(); }
+          else if (!previewLoop) stopSoundPreview();
+        }
+      }, 240);
+      return;
+    }
+    const idx = Number(v) || 0;
+    const tr = ALL_TRACKS[idx] || ALL_TRACKS[0];
+    const ms = ((60 / (tr.bpm * (previewRemix ? 1.06 : 1))) / 4) * 1000;
+    previewIv = setInterval(() => {
+      playTrackStep(tr, previewRemix, previewStep++);
+      if (previewStep >= 128) {
+        if (previewAll) {
+          const nextIdx = idx + 1;
+          sel.value = nextIdx < ALL_TRACKS.length ? String(nextIdx) : 'ending';
+          updateSoundMeta(); playSelectedPreview();
+        } else if (!previewLoop) stopSoundPreview();
+      }
+    }, ms);
+  }
+  document.getElementById('soundPlayBtn').onclick = playSelectedPreview;
 
   // --- Canvas & Yoke Cockpit Geometry ---
   const canvas = document.getElementById('game');
@@ -702,7 +729,10 @@
       const healAmt = Math.max(4, Math.round(incomingSpec.missDmg * 0.45));
       playerHp = Math.min(PLAYER_MAX_HP, playerHp + healAmt);
       addSuperGauge(7);
-      outType = 'shield'; outSpeed = PULSE_SPEC.shield.speed; outAtk = PULSE_SPEC.shield.atk; chargeReq = false; curve = (Math.random() < 0.5 ? -1 : 1) * 0.55;
+      const trickyModes = ['curveL', 'curveR', 'sCurve'];
+      const tMode = trickyModes[Math.floor(Math.random() * trickyModes.length)];
+      outType = 'shield'; outSpeed = PULSE_SPEC.shield.speed * (0.85 + Math.random() * 0.2); outAtk = PULSE_SPEC.shield.atk; chargeReq = false;
+      curve = tMode === 'sCurve' ? 99 : (tMode === 'curveL' ? -0.62 : 0.62);
       seReflectShield(); setJudge(`ABSORB +${healAmt} / LOB (1)`, PULSE_COLORS.shield, PULSE_COLORS.shield, 5, 0.02);
     } else {
       addSuperGauge(8);
@@ -730,6 +760,11 @@
     held[equipIdx] = true; chargeTime[equipIdx] = 0; chargeSeTick = 0; standbyNotified = false;
     if (getCaughtBall()) return;
     const pIdx = getPriorityIncomingIndex();
+    if (equipIdx === 1 && !canUseChargeShot()) {
+      held[1] = false; activePointer = null; seLocked();
+      setJudge('CHARGE LOCKED (SP)', '#64748b', '#64748b', 2, 0);
+      return;
+    }
     if (pIdx >= 0) { const b = balls[pIdx]; if (equipIdx === 1) { b.caught = true; seCatch(); setJudge('STANDBY', PULSE_COLORS.wave); } else launchBall(b, equipIdx === 0 ? 0 : 2, null); }
   }, { passive: false });
   canvas.addEventListener('pointermove', e => {
@@ -838,38 +873,52 @@
   function drawTwoStageChargeGauge(tSec, active) {
     const gw = Math.min(260, W * 0.68), gh = 14;
     const gx = (W - gw) * 0.5, gy = H * 0.725;
+    const unlocked = canUseChargeShot();
+    const desperate = playerHp <= PLAYER_MAX_HP * 0.35;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(4,8,18,0.88)';
+    ctx.fillRect(gx - 2, gy - 2, gw + 4, gh + 4);
+
+    if (!active) {
+      // Horizontal SP Gauge / Limiter Unleash visual
+      const ratio = desperate ? 1 : Math.min(1, superGauge / 100);
+      ctx.strokeStyle = unlocked ? '#ffd54f' : 'rgba(148,163,184,0.45)';
+      ctx.lineWidth = unlocked ? 2.2 : 1.4;
+      ctx.strokeRect(gx - 2, gy - 2, gw + 4, gh + 4);
+      const grad = ctx.createLinearGradient(gx, gy, gx + gw, gy);
+      if (desperate) { grad.addColorStop(0, '#ff2a85'); grad.addColorStop(1, '#ffd54f'); }
+      else if (unlocked) { grad.addColorStop(0, '#ffd54f'); grad.addColorStop(1, '#fff59d'); }
+      else { grad.addColorStop(0, '#0284c7'); grad.addColorStop(1, '#38bdf8'); }
+      ctx.fillStyle = grad;
+      ctx.fillRect(gx, gy, gw * ratio, gh);
+      ctx.fillStyle = unlocked ? '#050814' : '#e2e8f0';
+      ctx.font = '900 9px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(desperate ? 'LIMITER RELEASED (∞)' : (unlocked ? 'SP MAX — CHARGE READY' : `SP ${Math.round(superGauge)}%`), W * 0.5, gy + 10.5);
+      ctx.restore();
+      return;
+    }
+
     const inStage2 = tSec >= CHARGE_STAGE1_SEC;
     const p1 = Math.min(1, tSec / CHARGE_STAGE1_SEC);
     const p2 = inStage2 ? Math.min(1, (tSec - CHARGE_STAGE1_SEC) / CHARGE_STAGE2_SEC) : 0;
     const danger = inStage2 && p2 > 0.75;
-
-    ctx.save();
-    ctx.fillStyle = 'rgba(4,8,18,0.86)';
-    ctx.fillRect(gx - 2, gy - 2, gw + 4, gh + 4);
     ctx.strokeStyle = danger ? '#ff2a85' : (inStage2 ? '#ffd54f' : 'rgba(148,163,184,0.45)');
     ctx.lineWidth = 1.6;
     ctx.strokeRect(gx - 2, gy - 2, gw + 4, gh + 4);
 
-    // Stage 1 section (38% width) & Stage 2 section (62% width)
     const s1W = gw * 0.38, s2W = gw - s1W;
-    if (active) {
-      ctx.fillStyle = '#38bdf8';
-      ctx.fillRect(gx, gy, s1W * p1, gh);
-      if (inStage2) {
-        const g = ctx.createLinearGradient(gx + s1W, gy, gx + gw, gy);
-        g.addColorStop(0, '#ffd54f'); g.addColorStop(0.75, '#ffd54f'); g.addColorStop(1, '#ff2a85');
-        ctx.fillStyle = g;
-        ctx.fillRect(gx + s1W, gy, s2W * p2, gh);
-      }
+    ctx.fillStyle = '#38bdf8'; ctx.fillRect(gx, gy, s1W * p1, gh);
+    if (inStage2) {
+      const g = ctx.createLinearGradient(gx + s1W, gy, gx + gw, gy);
+      g.addColorStop(0, '#ffd54f'); g.addColorStop(0.75, '#ffd54f'); g.addColorStop(1, '#ff2a85');
+      ctx.fillStyle = g; ctx.fillRect(gx + s1W, gy, s2W * p2, gh);
     }
-    // Divider line & labels
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.moveTo(gx + s1W, gy - 2); ctx.lineTo(gx + s1W, gy + gh + 2); ctx.stroke();
-    ctx.fillStyle = '#e2e8f0'; ctx.font = '900 9px sans-serif'; ctx.textAlign = 'center';
-    const unlocked = canUseChargeShot();
-    const label = !unlocked ? 'SP LOCKED (GUARD/HIT TO CHARGE)' : (!active ? 'SUPER CHARGE READY!' : (danger ? 'DANGER! RELEASE NOW!!' : (inStage2 ? 'STAGE 2 : SUPER WAVE' : 'STAGE 1 : LOCKING')));
     ctx.fillStyle = danger ? '#ff85b3' : (inStage2 ? '#ffd54f' : '#cbd5e1');
-    ctx.fillText(label, W * 0.5, gy - 6);
+    ctx.font = '900 9px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(danger ? 'DANGER! RELEASE NOW!!' : (inStage2 ? 'STAGE 2 : SUPER WAVE' : 'STAGE 1 : LOCKING'), W * 0.5, gy - 6);
     ctx.restore();
   }
 
@@ -932,7 +981,10 @@
       for (const b of balls) {
         if (b.caught) continue;
         b.y += b.dir * b.speed * dt;
-        b.x = Math.max(0.15, Math.min(0.85, b.x + (b.curve ? Math.sin(b.y * Math.PI) * b.curve * dt : Math.sin(b.y * Math.PI * 2) * 0.14 * dt)));
+        const dx = b.curve === 99
+          ? Math.sin(b.y * Math.PI * 4) * 0.95 * dt
+          : (b.curve ? Math.sin(b.y * Math.PI) * b.curve * dt : Math.sin(b.y * Math.PI * 2) * 0.14 * dt);
+        b.x = Math.max(0.14, Math.min(0.86, b.x + dx));
         if (b.dir === 1 && b.y > 1.08) {
           if (applyDamage('player', (PULSE_SPEC[b.type] || PULSE_SPEC.normal).missDmg, 'MISS', PULSE_COLORS.normal, 10, 0.06, b)) { rafId = requestAnimationFrame(loop); return; }
           Object.assign(b, { dir: -1, y: 0.88, type: 'normal', atk: PULSE_SPEC.normal.atk, chargeReq: false, curve: 0 });
