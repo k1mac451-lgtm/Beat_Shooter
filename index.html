@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Beat Shooter 2 v3.0.3 (Yoke Cockpit, 2-Stage Charge Gauge & Force Aura)</title>
+<title>Beat Shooter 2 v3.0.4 (Yoke Cockpit, 2-Stage Charge Gauge & Force Aura)</title>
 <style>
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #03050d; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; touch-action: none; color: #fff; }
@@ -23,7 +23,10 @@
 
   #bannerOverlay { position: absolute; inset: 0; display: none; flex-direction: column; justify-content: center; align-items: center; pointer-events: none; z-index: 6; background: rgba(3,5,13,0.58); text-align: center; gap: 8px; padding: 20px; }
   #bannerOverlay.active { display: flex; }
-  #bannerTitle { font-size: 36px; font-weight: 900; font-style: italic; letter-spacing: 2px; text-shadow: 0 0 24px rgba(0,229,255,0.65); }
+  #bannerTitle { font-size: 36px; font-weight: 900; font-style: italic; letter-spacing: 2px; text-shadow: 0 0 24px rgba(0,229,255,0.65); transform: translateX(0); opacity: 1; transition: transform 0.36s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.28s ease; }
+  #bannerTitle.slide-in { animation: slideInClear 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+  @keyframes slideInClear { 0% { transform: translateX(95vw) scale(1.18); opacity: 0; } 65% { transform: translateX(-14px) scale(1.04); opacity: 1; } 100% { transform: translateX(0) scale(1); opacity: 1; } }
+  #bannerOverlay.boss-alert { background: radial-gradient(circle, rgba(255,42,133,0.45), rgba(10,3,8,0.86)); }
   #bannerSub { font-size: 12px; font-weight: 800; color: #e2e8f0; letter-spacing: 1px; }
 
   .screen { position: absolute; inset: 0; display: none; flex-direction: column; background: radial-gradient(circle at 50% 16%, rgba(255,42,133,0.16), rgba(3,5,13,0.97) 64%); z-index: 10; padding: calc(14px + env(safe-area-inset-top, 0px)) 16px calc(18px + env(safe-area-inset-bottom, 16px)); overflow-y: auto; gap: 10px; }
@@ -91,7 +94,7 @@
   <!-- TITLE -->
   <section id="titleScreen" class="screen active">
     <div class="title-hero">
-      <div class="catch">PULSE DUEL SIMULATION // v3.0.3</div>
+      <div class="catch">PULSE DUEL SIMULATION // v3.0.4</div>
       <div class="logo">BEAT SHOOTER 2</div>
       <div class="credits">制作／美理慈庵<br>企画／料理長K</div>
     </div>
@@ -268,7 +271,7 @@
   ];
 
   const ALL_TRACKS = [...BASIC_TRACKS, ...BOSS_TRACKS];
-  const STORAGE_KEY = 'bs2_v303_unlocks';
+  const STORAGE_KEY = 'bs2_v304_unlocks';
 
   function loadUnlocks() {
     try {
@@ -322,6 +325,20 @@
     peerNet.send({ type: 'ready_sync', ready: myReady, mode: gameMode, trackId: selectedTrack.id });
   }
 
+  function showSelectStageCutin(stageNum) {
+    if (stageNum < 2) return;
+    const isBoss = stageNum >= 3;
+    banner.classList.toggle('boss-alert', isBoss);
+    bannerTitle.classList.remove('slide-in');
+    bannerTitle.textContent = isBoss ? 'Boss Stage！' : `Stage ${stageNum}`;
+    bannerSub.textContent = isBoss ? 'WARNING // FINAL BOSS SECTOR' : 'NEXT SECTOR SELECT';
+    banner.classList.add('active');
+    if (isBoss) { initAudio(); seBossWarning(); }
+    setTimeout(() => {
+      banner.classList.remove('active');
+      banner.classList.remove('boss-alert');
+    }, isBoss ? 1500 : 1050);
+  }
   function openStageSelect(stageNum) {
     currentStageNum = stageNum;
     document.getElementById('selectStageHdr').textContent = stageNum === 3 ? 'STAGE 3 / 3 FINAL BOSS 選択' : `STAGE ${stageNum} / 3 対戦相手選択`;
@@ -329,6 +346,7 @@
     const pool = stageNum === 3 ? BOSS_TRACKS : BASIC_TRACKS;
     selectedTrack = pool.find(isTrackSelectable) || pool[0];
     renderTrackCards(); updateNetSummary(); showScreen('select');
+    showSelectStageCutin(stageNum);
   }
 
   function renderTrackCards() {
@@ -537,17 +555,15 @@
     }
   }
   const seCatch = () => tone(520, 0.06, 'sine', 0.12, 740);
-  // 1段階目完了 SE（チュイーン！）
   const seStandbyReady = () => {
     toneAt(0, 620, 0.20, 'sine', 0.18, 2240);
     toneAt(0.025, 940, 0.18, 'triangle', 0.12, 2820);
   };
-  // 2段階目（発動猶予）上昇パルスSE：p=0..1で限界値までピッチ＆鋭さが上昇
   const seCharging = (s2, p) => {
     if (!s2) {
       toneAt(0, 260 + p * 280, 0.048, 'sawtooth', 0.065, 320 + p * 340, 2200);
     } else {
-      const f = 440 * Math.pow(2, p * 2.15); // 440Hz -> 約1950Hz へ指数上昇
+      const f = 440 * Math.pow(2, p * 2.15);
       toneAt(0, f, 0.042, 'square', 0.075 + p * 0.045, f * 1.18, 5200);
       toneAt(0, f * 0.5, 0.038, 'sawtooth', 0.055, f * 0.6);
     }
@@ -557,7 +573,6 @@
     toneAt(0, f, 0.036, 'square', 0.11, f * 1.25, 6400);
     toneAt(0.018, f * 0.5, 0.03, 'sawtooth', 0.08, f * 0.45);
   };
-  // バースト自爆 SE（ズギュン！）
   const seBurst = () => {
     toneAt(0, 1480, 0.09, 'sawtooth', 0.30, 88, 4200);
     toneAt(0.02, 420, 0.42, 'square', 0.28, 32, 1600);
@@ -599,13 +614,43 @@
     toneAt(0.09, 1174.66, 0.22, 'sawtooth', 0.24, 2093);
     toneAt(0.16, 110, 0.65, 'sawtooth', 0.36, 28);
   };
+  const seBossWarning = () => {
+    [0, 0.22].forEach(off => {
+      toneAt(off, 880, 0.14, 'square', 0.17, 620, 3200);
+      toneAt(off + 0.06, 1174.66, 0.11, 'sawtooth', 0.13, 880, 3600);
+    });
+    toneAt(0, 92, 0.48, 'sawtooth', 0.22, 46, 260);
+  };
 
+  let bgmNextAudioTime = 0, bgmSchedulerArmed = false;
+  function resetBgmClock() { bgmTimer = 0; bgmStep = 0; bgmSchedulerArmed = false; bgmNextAudioTime = 0; }
   function tickBgm(dt) {
-    if (!audioCtx || !running || countdownActive || koSeq || endingActive) return;
+    if (!audioCtx || !running || countdownActive || koSeq || endingActive) { bgmSchedulerArmed = false; return; }
     const isRemix = gameMode === 'buster', bpmNow = selectedTrack.bpm * (isRemix ? 1.06 : 1.0);
     const stepSec = (60 / bpmNow) / 4;
-    bgmTimer += Math.min(dt, stepSec * 0.9);
-    if (bgmTimer >= stepSec) { bgmTimer = bgmTimer % stepSec; playTrackStep(selectedTrack, isRemix, bgmStep++); }
+    const now = audioCtx.currentTime;
+    if (!bgmSchedulerArmed) { bgmNextAudioTime = now + 0.015; bgmSchedulerArmed = true; }
+    const lookahead = 0.095;
+    let guard = 0;
+    while (bgmNextAudioTime <= now + lookahead && guard++ < 8) {
+      const offset = Math.max(0, bgmNextAudioTime - now);
+      const st = bgmStep++;
+      const savedNow = audioCtx.currentTime;
+      const rhythm = isRemix ? selectedTrack.rhythmRemix : selectedTrack.rhythmNorm;
+      const bar = Math.floor(st / 16), phrase = bar % 8;
+      const rootShifts = [1.0, 1.0, 1.25, 1.12246, 0.8909, 1.0, 1.3348, 1.12246];
+      const root = selectedTrack.bass[Math.floor(st / 4) % selectedTrack.bass.length] * rootShifts[phrase];
+      const arp = selectedTrack.arp[(st + (phrase % 3) * 2) % selectedTrack.arp.length] * (phrase >= 4 ? 1.12246 : 1.0);
+      const gate = Math.max(0.05, Math.min(0.11, (60 / selectedTrack.bpm) / 5));
+      if (st % 8 === 0) toneAt(offset, 150, 0.11, 'sine', 0.22, 36);
+      if (st % 8 === 4) toneAt(offset, 1800, 0.07, 'triangle', 0.08, 420, 2600);
+      if (st % 2 === 0) toneAt(offset, root, gate, rhythm === 'march' || rhythm === 'metal' ? 'square' : 'sawtooth', 0.085, 0, 1900);
+      if (st % 4 === 0 || (isRemix && st % 2 === 0)) toneAt(offset, arp, gate * 0.85, isRemix ? 'square' : 'triangle', 0.06, 0, 3400);
+      if (st % 128 >= 126) seHiHatTick(st % 128 === 127);
+      bgmNextAudioTime += stepSec;
+      void savedNow;
+    }
+    bgmTimer = (bgmTimer + dt) % stepSec;
   }
   function tickEndingBgm(dt) {
     if (!endingActive) return;
@@ -782,17 +827,19 @@
     cancelAnimationFrame(rafId); rafId = requestAnimationFrame(loop);
 
     seLowFieldNoise();
-    playCutin(token, 'Field Expansion…', `STAGE ${currentStageNum} / 3 // ${selectedTrack.name}`, 580, () => {
+    toneAt(0, 42, 1.85, 'sine', 0.24, 62, 180);
+    bannerTitle.classList.remove('slide-in');
+    playCutin(token, 'Battle Dimension', `STAGE ${currentStageNum} / 3 // ${selectedTrack.name}`, 2000, () => {
       seStandbyReady();
-      playCutin(token, 'stand-by!', gameMode === 'buster' ? `BUSTER // ${selectedTrack.genreRemix}` : selectedTrack.genreNorm, 480, () => {
+      playCutin(token, 'ready?', gameMode === 'buster' ? `BUSTER // ${selectedTrack.genreRemix}` : selectedTrack.genreNorm, 2000, () => {
         const beatMs = (60 / (selectedTrack.bpm * (gameMode === 'buster' ? 1.06 : 1.0))) * 1000;
         let beat = 0;
         banner.classList.add('active');
         const tickBeat = () => {
           if (!running || token !== matchToken) return;
           beat++;
-          bannerTitle.textContent = `BEAT ${beat}`;
-          bannerSub.textContent = 'HI-HAT SYNC';
+          bannerTitle.textContent = `${beat}`;
+          bannerSub.textContent = beat === 4 ? 'DROP SYNC' : 'HI-HAT COUNT';
           seHiHatTick(beat === 4);
           if (beat < 4) {
             setTimeout(tickBeat, beatMs);
@@ -800,10 +847,10 @@
             setTimeout(() => {
               if (!running || token !== matchToken) return;
               banner.classList.remove('active');
-              bgmTimer = 0; bgmStep = 0;
+              resetBgmClock();
               countdownActive = false;
               setJudge('ENGAGED', selectedTrack.theme);
-            }, Math.min(260, beatMs * 0.6));
+            }, beatMs);
           }
         };
         tickBeat();
@@ -840,14 +887,12 @@
       setTimeout(() => { banner.classList.remove('active'); hud.style.display = 'none'; showScreen('title'); }, 1500);
       return;
     }
-    playCutin(token, 'Stage clear', isCritical ? 'CRITICAL K.O.!!' : `${selectedTrack.name} DOWN`, 1050, () => {
+    bannerTitle.classList.add('slide-in');
+    playCutin(token, 'Stage clear！', isCritical ? 'CRITICAL K.O.!!' : `${selectedTrack.name} DOWN`, 2000, () => {
+      bannerTitle.classList.remove('slide-in');
       if (currentStageNum < 3) {
         const nextStage = currentStageNum + 1;
-        const nextLabel = nextStage === 3 ? 'Boss Stage' : `Stage ${nextStage}`;
-        const nextSub = nextStage === 3 ? 'FINAL BOSS SECTOR' : 'NEXT SECTOR';
-        playCutin(token, nextLabel, nextSub, 1150, () => {
-          running = false; cancelAnimationFrame(rafId); hud.style.display = 'none'; openStageSelect(nextStage);
-        });
+        running = false; cancelAnimationFrame(rafId); hud.style.display = 'none'; openStageSelect(nextStage);
       } else {
         endingActive = true; endingTimer = 0; endingStep = 0; endingLoops = 0;
         bannerTitle.textContent = 'Thank you for playing!'; bannerSub.textContent = 'ALL 3 STAGES CLEAR // ENDING LOOP 1/2'; banner.classList.add('active');
@@ -1084,19 +1129,16 @@
     const assistZone = inStage2 && p2 >= 0.90;
     const blink = Math.floor(frameTs / 65) % 2 === 0;
 
-    // 1段階目（土台）：黄色バー1本がMAX（100%）まで溜まる
     ctx.fillStyle = 'rgba(255,213,79,0.16)';
     ctx.fillRect(gx, gy, gw, gh);
     ctx.fillStyle = '#ffd54f';
     ctx.fillRect(gx, gy, gw * p1, gh);
 
-    // 2段階目（オーバーレイ）：赤ゲージが黄色の上から塗りつぶして進行
     if (inStage2) {
       ctx.fillStyle = assistZone && chargeAssist ? (blink ? '#ffffff' : '#ff2a85') : '#ff2a85';
       ctx.fillRect(gx, gy, gw * p2, gh);
     }
 
-    // アシスト発動ライン（94%地点）
     const astX = gx + gw * 0.94;
     ctx.strokeStyle = chargeAssist ? '#38bdf8' : 'rgba(255,255,255,0.45)';
     ctx.lineWidth = 1.8;
