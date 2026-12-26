@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Beat Shooter 2 v3.0.4 (Yoke Cockpit, 2-Stage Charge Gauge & Force Aura)</title>
+<title>Beat Shooter 2 v3.0.5 (Yoke Cockpit, 2-Stage Charge Gauge & Force Aura)</title>
 <style>
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #03050d; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; touch-action: none; color: #fff; }
@@ -94,12 +94,13 @@
   <!-- TITLE -->
   <section id="titleScreen" class="screen active">
     <div class="title-hero">
-      <div class="catch">PULSE DUEL SIMULATION // v3.0.4</div>
+      <div class="catch">PULSE DUEL SIMULATION // v3.0.5</div>
       <div class="logo">BEAT SHOOTER 2</div>
       <div class="credits">制作／美理慈庵<br>企画／料理長K</div>
     </div>
     <div class="menu-stack">
-      <button class="btn btn-primary" id="goSelectBtn">スタート（3ステージ出撃）</button>
+      <button class="btn btn-primary" id="startNormalRunBtn">NORMALモード出撃（3ステージ）</button>
+      <button class="btn btn-primary" id="startBusterRunBtn" style="background:linear-gradient(135deg,#38bdf8,#ffd54f 55%,#ff2a85);">BUSTERモード出撃（2球・REMIX解禁）</button>
       <button class="btn btn-sec" id="goNetBtn">通信モード（スタンバイ導線）</button>
       <button class="btn btn-sec" id="goOptBtn">オプション</button>
     </div>
@@ -113,11 +114,8 @@
       <button class="mini-btn" id="backFromSelectBtn">TITLE</button>
     </div>
     <div class="box">
-      <div class="box-title">BATTLE MODE &amp; BGM仕様</div>
-      <div class="row">
-        <button class="btn btn-sec active" id="modeNormalBtn" style="flex:1;">NORMAL（通常BGM・解禁なし）</button>
-        <button class="btn btn-sec" id="modeBusterBtn" style="flex:1;">BUSTER（2球・REMIX解禁）</button>
-      </div>
+      <div class="box-title" id="modeInfoTitle">BATTLE MODE &amp; BGM仕様</div>
+      <div class="status" id="modeLockNotice" style="color:#ffd54f; text-align:left;"></div>
       <div class="legend">
         <span style="color:#38bdf8;">● SHIELD</span>
         <span style="color:#ffd54f;">● WAVE</span>
@@ -271,11 +269,11 @@
   ];
 
   const ALL_TRACKS = [...BASIC_TRACKS, ...BOSS_TRACKS];
-  const STORAGE_KEY = 'bs2_v304_unlocks';
+  const STORAGE_KEY = 'bs2_v305_unlocks';
 
   function loadUnlocks() {
     try {
-      const d = JSON.parse(localStorage.getItem(STORAGE_KEY) || localStorage.getItem('bs2_v30_unlocks') || localStorage.getItem('bs2_v29_unlocks') || '{}');
+      const d = JSON.parse(localStorage.getItem(STORAGE_KEY) || localStorage.getItem('bs2_v304_unlocks') || localStorage.getItem('bs2_v30_unlocks') || '{}');
       return {
         busterTrioCleared: Array.isArray(d.busterTrioCleared) ? d.busterTrioCleared : [],
         truecoreUnlocked: !!d.truecoreUnlocked,
@@ -289,13 +287,22 @@
 
   let currentStageNum = 1, selectedTrack = BASIC_TRACKS[0], gameMode = 'normal';
   let leftHanded = false, masterVol = 0.95, myReady = false, peerReady = false, peerRuleInfo = null;
+  let clearedInRun = [];
 
   const screens = { title: document.getElementById('titleScreen'), select: document.getElementById('selectScreen'), net: document.getElementById('netScreen'), opt: document.getElementById('optScreen') };
   function showScreen(name) { Object.values(screens).forEach(s => s.classList.remove('active')); if (name && screens[name]) screens[name].classList.add('active'); refreshUnlockUI(); }
 
+  function getModeTrackPool() {
+    if (currentStageNum >= 3) {
+      if (gameMode === 'buster') return BOSS_TRACKS;
+      return BOSS_TRACKS.filter(t => t.bossRole === 'trio');
+    }
+    return BASIC_TRACKS;
+  }
+
   function isTrackSelectable(tr) {
-    if (currentStageNum < 3) return tr.group === 'basic';
-    if (tr.group !== 'boss') return false;
+    if (currentStageNum < 3) return tr.group === 'basic' && !clearedInRun.includes(tr.id);
+    if (gameMode !== 'buster') return tr.bossRole === 'trio';
     if (tr.bossRole === 'trio') return true;
     if (tr.bossRole === 'truecore') return unlocks.truecoreUnlocked;
     if (tr.bossRole === 'remix') return unlocks.remixUnlocked;
@@ -315,46 +322,72 @@
     document.getElementById('soundTransport').style.display = unlockedSound ? 'flex' : 'none';
   }
 
-  function setGameMode(m) {
-    gameMode = m; const isB = m === 'buster';
-    document.getElementById('modeNormalBtn').classList.toggle('active', !isB);
-    document.getElementById('modeBusterBtn').classList.toggle('active', isB);
+  function syncNetModeButtons() {
+    const isB = gameMode === 'buster';
     document.getElementById('netModeNormalBtn').classList.toggle('active', !isB);
     document.getElementById('netModeBusterBtn').classList.toggle('active', isB);
-    renderTrackCards(); updateNetSummary();
+  }
+
+  function setGameMode(m) {
+    gameMode = m;
+    syncNetModeButtons();
+    updateNetSummary();
     peerNet.send({ type: 'ready_sync', ready: myReady, mode: gameMode, trackId: selectedTrack.id });
   }
 
-  function showSelectStageCutin(stageNum) {
-    if (stageNum < 2) return;
+  function showSelectIntroCutin(stageNum, isRunStart = false) {
     const isBoss = stageNum >= 3;
     banner.classList.toggle('boss-alert', isBoss);
     bannerTitle.classList.remove('slide-in');
-    bannerTitle.textContent = isBoss ? 'Boss Stage！' : `Stage ${stageNum}`;
-    bannerSub.textContent = isBoss ? 'WARNING // FINAL BOSS SECTOR' : 'NEXT SECTOR SELECT';
+    if (isBoss) {
+      bannerTitle.textContent = 'BOSSステージ';
+      bannerSub.textContent = gameMode === 'buster' ? 'BUSTER // FINAL BOSS SECTOR' : 'NORMAL // TRIO BOSS SECTOR';
+    } else {
+      bannerTitle.textContent = `ステージ${stageNum}`;
+      bannerSub.textContent = isRunStart
+        ? `${gameMode.toUpperCase()} RUN START // 1PLAY 3 STAGES`
+        : `${gameMode.toUpperCase()} // NEXT STAGE SELECT`;
+    }
     banner.classList.add('active');
-    if (isBoss) { initAudio(); seBossWarning(); }
+    initAudio();
+    if (isBoss) seBossWarning();
+    else seStageIntro(stageNum);
     setTimeout(() => {
       banner.classList.remove('active');
       banner.classList.remove('boss-alert');
-    }, isBoss ? 1500 : 1050);
+    }, isBoss ? 1450 : 1050);
   }
-  function openStageSelect(stageNum) {
+
+  function openStageSelect(stageNum, isRunStart = false) {
     currentStageNum = stageNum;
-    document.getElementById('selectStageHdr').textContent = stageNum === 3 ? 'STAGE 3 / 3 FINAL BOSS 選択' : `STAGE ${stageNum} / 3 対戦相手選択`;
-    document.getElementById('trackListTitle').textContent = stageNum === 3 ? 'FINAL BOSS LIST (STAGE 3 ONLY)' : 'BASIC TRACKS (STAGE 1-2 ONLY)';
-    const pool = stageNum === 3 ? BOSS_TRACKS : BASIC_TRACKS;
+    if (stageNum === 1 && isRunStart) clearedInRun = [];
+    const isBoss = stageNum >= 3;
+    document.getElementById('selectStageHdr').textContent = isBoss
+      ? `BOSSステージ (3/3) // ${gameMode.toUpperCase()}`
+      : `ステージ${stageNum} / 3 // ${gameMode.toUpperCase()} 対戦相手選択`;
+    document.getElementById('modeInfoTitle').textContent = gameMode === 'buster'
+      ? 'BUSTER MODE（2球・REMIX・解禁対象）'
+      : 'NORMAL MODE（1球・通常BGM・独立リスト）';
+    document.getElementById('modeLockNotice').textContent = gameMode === 'buster'
+      ? (isBoss ? 'BOSSリスト：三銃士 / Truecore / Truecore Remix' : 'BASICリスト：3ステージ制覇でBOSSステージへ')
+      : (isBoss ? 'NORMAL BOSSリスト：三銃士のみ（解禁要素なし）' : 'NORMAL BASICリスト：通常BGM専用（REMIX・解禁なし）');
+    document.getElementById('trackListTitle').textContent = isBoss
+      ? (gameMode === 'buster' ? 'BUSTER BOSS TRACKS' : 'NORMAL BOSS TRACKS (TRIO)')
+      : `${gameMode.toUpperCase()} BASIC TRACKS (STAGE ${stageNum})`;
+    const pool = getModeTrackPool();
     selectedTrack = pool.find(isTrackSelectable) || pool[0];
-    renderTrackCards(); updateNetSummary(); showScreen('select');
-    showSelectStageCutin(stageNum);
+    renderTrackCards();
+    updateNetSummary();
+    showScreen('select');
+    showSelectIntroCutin(stageNum, isRunStart);
   }
 
   function renderTrackCards() {
-    const pool = currentStageNum === 3 ? BOSS_TRACKS : BASIC_TRACKS;
+    const pool = getModeTrackPool();
     const cardsEl = document.getElementById('trackCards'); cardsEl.innerHTML = '';
     pool.forEach(tr => {
       const ok = isTrackSelectable(tr), isRemix = gameMode === 'buster';
-      const clearedTag = (tr.bossRole === 'trio' && unlocks.busterTrioCleared.includes(tr.id)) ? ' [BUSTER済]' : '';
+      const clearedTag = (gameMode === 'buster' && tr.bossRole === 'trio' && unlocks.busterTrioCleared.includes(tr.id)) ? ' [BUSTER済]' : '';
       const btn = document.createElement('button');
       btn.className = 'card' + (ok ? '' : ' locked');
       btn.style.outline = selectedTrack.id === tr.id ? `2px solid ${tr.theme}` : 'none';
@@ -364,12 +397,18 @@
     });
   }
 
-  document.getElementById('modeNormalBtn').onclick = () => setGameMode('normal');
-  document.getElementById('modeBusterBtn').onclick = () => setGameMode('buster');
+  function startRunFromTitle(mode) {
+    stopSoundPreview();
+    gameMode = mode;
+    syncNetModeButtons();
+    openStageSelect(1, true);
+  }
+
+  document.getElementById('startNormalRunBtn').onclick = () => startRunFromTitle('normal');
+  document.getElementById('startBusterRunBtn').onclick = () => startRunFromTitle('buster');
   document.getElementById('netModeNormalBtn').onclick = () => setGameMode('normal');
   document.getElementById('netModeBusterBtn').onclick = () => setGameMode('buster');
-  document.getElementById('goSelectBtn').onclick = () => { stopSoundPreview(); openStageSelect(1); };
-  document.getElementById('goNetBtn').onclick = () => { stopSoundPreview(); updateNetSummary(); showScreen('net'); };
+  document.getElementById('goNetBtn').onclick = () => { stopSoundPreview(); syncNetModeButtons(); updateNetSummary(); showScreen('net'); };
   document.getElementById('goOptBtn').onclick = () => { initSoundSelect(); showScreen('opt'); };
   document.getElementById('backFromSelectBtn').onclick = () => showScreen('title');
   document.getElementById('backFromNetBtn').onclick = () => showScreen('title');
@@ -613,6 +652,17 @@
     toneAt(0, 880, 0.14, 'square', 0.22, 1760);
     toneAt(0.09, 1174.66, 0.22, 'sawtooth', 0.24, 2093);
     toneAt(0.16, 110, 0.65, 'sawtooth', 0.36, 28);
+  };
+  const seStageClearFanfare = () => {
+    toneAt(0, 523.25, 0.14, 'triangle', 0.18, 0, 2600);
+    toneAt(0.10, 659.25, 0.14, 'triangle', 0.18, 0, 2800);
+    toneAt(0.20, 783.99, 0.16, 'triangle', 0.20, 0, 3200);
+    toneAt(0.32, 1046.5, 0.34, 'sine', 0.22, 0, 4000);
+  };
+  const seStageIntro = (stageNum) => {
+    const base = stageNum === 1 ? 440 : 523.25;
+    toneAt(0, base, 0.12, 'sine', 0.15, base * 1.25);
+    toneAt(0.11, base * 1.5, 0.18, 'triangle', 0.14, base * 1.5);
   };
   const seBossWarning = () => {
     [0, 0.22].forEach(off => {
@@ -870,7 +920,9 @@
   }
   function startKoCinematic(win, lastBall) {
     const isCritical = !!(win && lastBall && lastBall.type === 'wave');
-    if (isCritical) seCriticalFinish(); else seKoBoom();
+    if (!win) seKoBoom();
+    else if (isCritical) seCriticalFinish();
+    else seKoBoom();
     if (win) applyModeUnlockOnWin();
     const shardCount = isCritical ? 40 : 24;
     const shards = Array.from({ length: shardCount }, () => { const a = Math.random() * Math.PI * 2, sp = (isCritical ? 120 : 60) + Math.random() * 240; return { x: 0, y: 0, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 12, sz: 4 + Math.random() * 10, col: isCritical ? (Math.random() < 0.5 ? '#ffd54f' : '#ffffff') : (win ? selectedTrack.theme : '#ff2a85') }; });
@@ -883,16 +935,19 @@
     const token = matchToken;
     if (!win) {
       running = false; cancelAnimationFrame(rafId);
+      clearedInRun = [];
       bannerTitle.textContent = 'GAME OVER'; bannerSub.textContent = 'ENERGY DEPLETED'; banner.classList.add('active');
       setTimeout(() => { banner.classList.remove('active'); hud.style.display = 'none'; showScreen('title'); }, 1500);
       return;
     }
+    if (!clearedInRun.includes(selectedTrack.id)) clearedInRun.push(selectedTrack.id);
     bannerTitle.classList.add('slide-in');
-    playCutin(token, 'Stage clear！', isCritical ? 'CRITICAL K.O.!!' : `${selectedTrack.name} DOWN`, 2000, () => {
+    seStageClearFanfare();
+    playCutin(token, 'Stage clear！', isCritical ? 'CRITICAL K.O.!!' : `${selectedTrack.name} DOWN`, 1850, () => {
       bannerTitle.classList.remove('slide-in');
       if (currentStageNum < 3) {
         const nextStage = currentStageNum + 1;
-        running = false; cancelAnimationFrame(rafId); hud.style.display = 'none'; openStageSelect(nextStage);
+        running = false; cancelAnimationFrame(rafId); hud.style.display = 'none'; openStageSelect(nextStage, false);
       } else {
         endingActive = true; endingTimer = 0; endingStep = 0; endingLoops = 0;
         bannerTitle.textContent = 'Thank you for playing!'; bannerSub.textContent = 'ALL 3 STAGES CLEAR // ENDING LOOP 1/2'; banner.classList.add('active');
@@ -914,7 +969,7 @@
   }
   function getPriorityIncomingIndex() {
     let bestIdx = -1, bestY = -1;
-    for (let i = 0; i < balls.length; i++) { const b = balls[i]; if (b.dir === 1 && b.y >= 0.72 && b.y <= 1.12 && b.y > bestY) { bestY = b.y; bestIdx = i; } }
+    for (let i = 0; i < balls.length; i++) { const b = balls[i]; if (b.dir === 1 && b.y >= 0.50 && b.y <= 1.12 && b.y > bestY) { bestY = b.y; bestIdx = i; } }
     return bestIdx;
   }
   const getCaughtBall = () => balls.find(b => b.caught) || null;
@@ -938,6 +993,7 @@
   function launchBall(b, equipIdx, waveEval = null) {
     rallyCount++; b.caught = false; b.trail = []; standbyNotified = false;
     const wasSpecial = b.type !== 'normal', incomingSpec = PULSE_SPEC[b.type] || PULSE_SPEC.normal, waveOk = waveEval && waveEval.ok;
+    const inJudgeZone = b.y >= 0.52 && b.y <= 1.02;
     if (b.chargeReq || equipIdx === 0) {
       if (equipIdx === 0) {
         shieldStreak++; const healScale = shieldStreak === 1 ? 0.9 : (shieldStreak === 2 ? 0.5 : 0.25);
@@ -955,11 +1011,12 @@
       const lv = getSuperLevel();
       superGauge = 0;
       const lvBonus = lv >= 3 ? 35 : (lv === 2 ? 15 : 0);
-      outType = 'wave'; outSpeed = PULSE_SPEC.wave.speed * Math.min(1.25 + lv * 0.08, ramp + lv * 0.08);
-      outAtk = waveEval.atk + lvBonus; chargeReq = true; seChargeShot();
-      waveBeams.push({ x1: W * 0.5, y1: hitY, x2: W * enemyX, y2: oppY, life: 0.42, maxLife: 0.42, col: lv >= 3 ? '#ffffff' : (lv === 2 ? '#fff59d' : PULSE_COLORS.wave), width: 20 + lv * 10 });
-      spawnSparks(W * 0.5, hitY, lv >= 3 ? '#fff' : PULSE_COLORS.wave, 18 + lv * 8);
-      setJudge(`LV${lv} WAVE (${outAtk})`, PULSE_COLORS.wave, PULSE_COLORS.wave, 7 + lv * 3, 0.04 + lv * 0.015);
+      outType = (waveEval.tier === 'RED MAX' || lv >= 2) ? 'wave' : 'normal';
+      outSpeed = (outType === 'wave' ? PULSE_SPEC.wave.speed : PULSE_SPEC.normal.speed) * Math.min(1.25 + lv * 0.08, ramp + lv * 0.08);
+      outAtk = waveEval.atk + lvBonus; chargeReq = outType === 'wave'; seChargeShot();
+      waveBeams.push({ x1: W * 0.5, y1: hitY, x2: W * enemyX, y2: oppY, life: 0.42, maxLife: 0.42, col: outType === 'wave' ? (lv >= 3 ? '#ffffff' : PULSE_COLORS.wave) : PULSE_COLORS.normal, width: 20 + lv * 10 });
+      spawnSparks(W * 0.5, hitY, outType === 'wave' ? PULSE_COLORS.wave : PULSE_COLORS.normal, 18 + lv * 8);
+      setJudge(`${waveEval.tier} (${outAtk})`, outType === 'wave' ? PULSE_COLORS.wave : PULSE_COLORS.normal, PULSE_COLORS.wave, 7 + lv * 3, 0.04 + lv * 0.015);
     } else if (!wasSpecial && equipIdx === 0) {
       const healAmt = Math.max(4, Math.round(incomingSpec.missDmg * 0.45));
       playerHp = Math.min(PLAYER_MAX_HP, playerHp + healAmt);
@@ -973,10 +1030,11 @@
       addSuperGauge(8);
       if (equipIdx === 1 && !canUseChargeShot()) setJudge('SP LOCKED -> NORMAL (12)', '#94a3b8');
       else if (equipIdx === 1 && !waveOk) seFallback();
-      else setJudge('NORMAL (12)', PULSE_COLORS.normal);
+      else setJudge(inJudgeZone ? 'NORMAL RETURN (12)' : 'EARLY RETURN (12)', PULSE_COLORS.normal);
       seNormalShot();
     }
-    Object.assign(b, { dir: -1, y: 0.92, type: outType, speed: outSpeed, atk: outAtk, chargeReq, curve, x: outX });
+    const startY = inJudgeZone ? Math.min(0.84, b.y) : 0.86;
+    Object.assign(b, { dir: -1, y: startY, type: outType, speed: outSpeed, atk: outAtk, chargeReq, curve, x: outX });
     peerNet.send({ type: 'rally_sync', seq: ++peerNet.seq, ballIdx: b.id || 0, x: outX, ballType: outType, speed: outSpeed, atk: outAtk, chargeReq });
     updateHud();
   }
@@ -1220,7 +1278,7 @@
       if (chargeAssist && ct >= CHARGE_STAGE1_SEC && p2Now >= 0.94) {
         const snapEval = evalWaveCharge(ct);
         held = [false, false, false]; activePointer = null; chargeTime = [0, 0, 0];
-        launchBall(caught, 1, snapEval.ok ? snapEval : { ok: true, atk: 30, label: 'WAVE MAX (30)' });
+        launchBall(caught, 1, snapEval.ok ? snapEval : { ok: true, atk: 30, tier: 'RED MAX', label: 'WAVE MAX (30)' });
         setJudge('ASSIST SNAP!', '#38bdf8', '#38bdf8', 8, 0.03);
         rafId = requestAnimationFrame(loop); return;
       }
