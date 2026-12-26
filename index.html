@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Beat Shooter 2 v3.0 (Yoke Cockpit, 2-Stage Charge Gauge & Force Aura)</title>
+<title>Beat Shooter 2 v3.0.1 (Yoke Cockpit, 2-Stage Charge Gauge & Force Aura)</title>
 <style>
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #03050d; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; touch-action: none; color: #fff; }
@@ -90,7 +90,7 @@
   <!-- TITLE -->
   <section id="titleScreen" class="screen active">
     <div class="title-hero">
-      <div class="catch">PULSE DUEL SIMULATION // v3.0</div>
+      <div class="catch">PULSE DUEL SIMULATION // v3.0.1</div>
       <div class="logo">BEAT SHOOTER 2</div>
       <div class="credits">制作／美理慈庵<br>企画／料理長K</div>
     </div>
@@ -161,6 +161,7 @@
         <button class="btn btn-sec" id="netModeBusterBtn" style="flex:1;">BUSTER (REMIX)</button>
       </div>
       <div class="status" id="netRuleSummary">STAGE 1 / 対戦相手：BLITZ（通常版）</div>
+      <div class="status" id="netSyncWarn" style="color:#ffd54f;"></div>
     </div>
     <div class="box">
       <div class="box-title">STEP 3：スタンバイ同期</div>
@@ -266,11 +267,11 @@
   ];
 
   const ALL_TRACKS = [...BASIC_TRACKS, ...BOSS_TRACKS];
-  const STORAGE_KEY = 'bs2_v30_unlocks';
+  const STORAGE_KEY = 'bs2_v301_unlocks';
 
   function loadUnlocks() {
     try {
-      const d = JSON.parse(localStorage.getItem(STORAGE_KEY) || localStorage.getItem('bs2_v29_unlocks') || '{}');
+      const d = JSON.parse(localStorage.getItem(STORAGE_KEY) || localStorage.getItem('bs2_v30_unlocks') || localStorage.getItem('bs2_v29_unlocks') || '{}');
       return {
         busterTrioCleared: Array.isArray(d.busterTrioCleared) ? d.busterTrioCleared : [],
         truecoreUnlocked: !!d.truecoreUnlocked,
@@ -283,7 +284,7 @@
   function saveUnlocks() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(unlocks)); } catch {} }
 
   let currentStageNum = 1, selectedTrack = BASIC_TRACKS[0], gameMode = 'normal';
-  let leftHanded = false, masterVol = 0.95, myReady = false, peerReady = false;
+  let leftHanded = false, masterVol = 0.95, myReady = false, peerReady = false, peerRuleInfo = null;
 
   const screens = { title: document.getElementById('titleScreen'), select: document.getElementById('selectScreen'), net: document.getElementById('netScreen'), opt: document.getElementById('optScreen') };
   function showScreen(name) { Object.values(screens).forEach(s => s.classList.remove('active')); if (name && screens[name]) screens[name].classList.add('active'); refreshUnlockUI(); }
@@ -317,6 +318,7 @@
     document.getElementById('netModeNormalBtn').classList.toggle('active', !isB);
     document.getElementById('netModeBusterBtn').classList.toggle('active', isB);
     renderTrackCards(); updateNetSummary();
+    peerNet.send({ type: 'ready_sync', ready: myReady, mode: gameMode, trackId: selectedTrack.id });
   }
 
   function openStageSelect(stageNum) {
@@ -338,7 +340,7 @@
       btn.className = 'card' + (ok ? '' : ' locked');
       btn.style.outline = selectedTrack.id === tr.id ? `2px solid ${tr.theme}` : 'none';
       btn.innerHTML = `<div><div class="card-title">${tr.name}${clearedTag}</div><div class="card-sub">${isRemix ? 'REMIX' : 'NORM'}：${isRemix ? tr.genreRemix : tr.genreNorm}｜BPM ${tr.bpm}</div></div><span>${ok ? 'SELECT' : 'LOCK'}</span>`;
-      btn.onclick = () => { if (!ok) return; selectedTrack = tr; renderTrackCards(); updateNetSummary(); };
+      btn.onclick = () => { if (!ok) return; selectedTrack = tr; renderTrackCards(); updateNetSummary(); peerNet.send({ type: 'ready_sync', ready: myReady, mode: gameMode, trackId: selectedTrack.id }); };
       cardsEl.appendChild(btn);
     });
   }
@@ -356,7 +358,7 @@
   document.getElementById('optFlipBtn').onclick = () => { leftHanded = !leftHanded; document.getElementById('optFlipBtn').textContent = `左右レイアウト：${leftHanded ? 'LEFT' : 'RIGHT'}`; };
   document.getElementById('optAudioBtn').onclick = () => {
     masterVol = masterVol > 0.5 ? 0.45 : (masterVol > 0.2 ? 0.0 : 0.95);
-    if (masterGain) masterGain.gain.value = masterVol;
+    if (masterGain && audioCtx) masterGain.gain.setTargetAtTime(masterVol, audioCtx.currentTime, 0.015);
     document.getElementById('optAudioBtn').textContent = `マスター音量：${masterVol === 0 ? 'MUTE' : (masterVol < 0.6 ? 'MID (45%)' : 'HIGH (95%)')}`;
   };
   document.getElementById('resetUnlockBtn').onclick = () => {
@@ -366,7 +368,7 @@
 
   // --- PeerJS ---
   const peerNet = {
-    peer: null, conn: null, connected: false, seq: 0,
+    peer: null, conn: null, connected: false, seq: 0, lastRecvSeq: 0,
     connect(host, myId, targetId) {
       this.disconnect(); setNetStep(1);
       if (typeof Peer === 'undefined') { setNetStatus('PeerJS未読込（LOCAL AIで続行可）'); return; }
@@ -379,13 +381,13 @@
     },
     callPeer(targetId) { if (this.peer && targetId) this.bindConn(this.peer.connect(targetId, { reliable: true })); },
     bindConn(conn) {
-      this.conn = conn;
+      this.conn = conn; this.lastRecvSeq = 0;
       conn.on('open', () => { this.connected = true; setNetStep(2); setNetStatus(`CONNECTED: ${conn.peer}`); this.send({ type: 'ready_sync', ready: myReady, mode: gameMode, trackId: selectedTrack.id }); });
       conn.on('data', data => handlePeerData(data));
-      conn.on('close', () => { this.connected = false; peerReady = false; updateNetSummary(); setNetStatus('切断（LOCAL AIへフォールバック）'); });
+      conn.on('close', () => { this.connected = false; peerReady = false; peerRuleInfo = null; updateNetSummary(); setNetStatus('切断（LOCAL AIへフォールバック）'); });
     },
-    disconnect() { if (this.conn) { try { this.conn.close(); } catch {} this.conn = null; } if (this.peer) { try { this.peer.destroy(); } catch {} this.peer = null; } this.connected = false; peerReady = false; updateNetSummary(); },
-    send(payload) { if (this.connected && this.conn && this.conn.open) this.conn.send(payload); }
+    disconnect() { if (this.conn) { try { this.conn.close(); } catch {} this.conn = null; } if (this.peer) { try { this.peer.destroy(); } catch {} this.peer = null; } this.connected = false; peerReady = false; peerRuleInfo = null; updateNetSummary(); },
+    send(payload) { if (this.connected && this.conn && this.conn.open) { try { this.conn.send(payload); } catch {} } }
   };
   function setNetStep(n) { [1,2,3].forEach(i => document.getElementById(`step${i}Pill`).classList.toggle('on', i === n)); }
   function setNetStatus(t) { document.getElementById('netStatus').innerHTML = t; }
@@ -393,13 +395,36 @@
     document.getElementById('netRuleSummary').textContent = `STAGE ${currentStageNum} / ${gameMode.toUpperCase()} / 相手＝曲：${selectedTrack.name}（${gameMode === 'buster' ? selectedTrack.genreRemix : selectedTrack.genreNorm}）`;
     document.getElementById('peerReadyBadge').textContent = peerNet.connected ? (peerReady ? 'PEER: READY' : 'PEER: WAIT') : 'LOCAL AI';
     document.getElementById('readyToggleBtn').classList.toggle('active', myReady);
+    const warnEl = document.getElementById('netSyncWarn');
+    if (peerNet.connected && peerRuleInfo) {
+      const diffs = [];
+      if (peerRuleInfo.mode && peerRuleInfo.mode !== gameMode) diffs.push(`MODE: ${peerRuleInfo.mode.toUpperCase()}`);
+      if (peerRuleInfo.trackId && peerRuleInfo.trackId !== selectedTrack.id) diffs.push(`TRACK: ${peerRuleInfo.trackId}`);
+      warnEl.textContent = diffs.length ? `設定差分あり（相手 ${diffs.join(' / ')}）` : 'ルール同期OK';
+    } else {
+      warnEl.textContent = '';
+    }
   }
   function handlePeerData(msg) {
     if (!msg) return;
-    if (msg.type === 'ready_sync') { peerReady = !!msg.ready; if (myReady && peerReady) setNetStep(3); updateNetSummary(); return; }
+    if (msg.type === 'ready_sync') {
+      peerReady = !!msg.ready;
+      peerRuleInfo = { mode: msg.mode, trackId: msg.trackId };
+      if (myReady && peerReady) setNetStep(3);
+      updateNetSummary();
+      return;
+    }
     if (running && msg.type === 'rally_sync') {
-      const b = balls[0]; b.dir = 1; b.x = 1 - Math.max(0.15, Math.min(0.85, msg.x ?? 0.5)); b.y = 0.10;
-      b.type = msg.ballType || 'normal'; b.speed = msg.speed || PULSE_SPEC[b.type].speed; b.atk = msg.atk || PULSE_SPEC[b.type].atk;
+      const seq = Number(msg.seq || 0);
+      if (seq > 0 && seq <= peerNet.lastRecvSeq) return;
+      if (seq > 0) peerNet.lastRecvSeq = seq;
+      const idx = Math.max(0, Math.min(balls.length - 1, Number(msg.ballIdx) || 0));
+      const b = balls[idx] || balls[0];
+      const safeType = PULSE_SPEC[msg.ballType] ? msg.ballType : 'normal';
+      const safeSpeed = Math.max(0.25, Math.min(2.2, Number(msg.speed) || PULSE_SPEC[safeType].speed));
+      const safeAtk = Math.max(1, Math.min(80, Number(msg.atk) || PULSE_SPEC[safeType].atk));
+      b.dir = 1; b.x = 1 - Math.max(0.15, Math.min(0.85, Number(msg.x ?? 0.5))); b.y = 0.10;
+      b.type = safeType; b.speed = safeSpeed; b.atk = safeAtk;
       b.chargeReq = !!msg.chargeReq; b.curve = 0; b.caught = false; b.trail = []; rallyCount++; setJudge('PEER RETURN', '#00e5ff'); updateHud();
     }
   }
@@ -409,10 +434,11 @@
   document.getElementById('readyToggleBtn').onclick = () => { myReady = !myReady; setNetStep(myReady ? 3 : 2); updateNetSummary(); peerNet.send({ type: 'ready_sync', ready: myReady, mode: gameMode, trackId: selectedTrack.id }); };
   document.getElementById('netStartBtn').onclick = () => { startStageMatch(); };
 
-  // --- Audio ---
+  // --- Audio (AudioContext scheduled & de-clicked) ---
   let audioCtx = null, noiseBuf = null, masterGain = null, bgmTimer = 0, bgmStep = 0;
   let endingActive = false, endingTimer = 0, endingStep = 0, endingLoops = 0;
-  let previewRemix = false, previewLoop = true, previewAll = false, previewIv = null, previewStep = 0;
+  let previewRemix = false, previewLoop = true, previewAll = false, previewTimer = null, previewStep = 0;
+  let lastShotSeAt = 0, lastShieldSeAt = 0;
   const ENDING_MELODY = [523.25, 659.25, 783.99, 987.77, 1046.5, 987.77, 783.99, 659.25, 587.33, 739.99, 880, 1046.5, 987.77, 880, 783.99, 659.25];
 
   function initAudio() {
@@ -424,35 +450,41 @@
     }
     if (audioCtx.state === 'suspended') audioCtx.resume();
   }
-  function tone(freq, dur, type = 'triangle', vol = 0.13, slideTo = 0, cutoff = 0) {
+  function toneAt(offsetSec, freq, dur, type = 'triangle', vol = 0.13, slideTo = 0, cutoff = 0) {
     if (!audioCtx || !masterGain || masterVol <= 0) return;
-    const t = audioCtx.currentTime, o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    const t = audioCtx.currentTime + Math.max(0, offsetSec);
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
     o.type = type; o.frequency.setValueAtTime(freq, t);
-    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
-    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(18, slideTo), t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
     if (cutoff) { const f = audioCtx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(cutoff, t); o.connect(f); f.connect(g); } else o.connect(g);
     g.connect(masterGain); o.start(t); o.stop(t + dur + 0.02);
+  }
+  function tone(freq, dur, type = 'triangle', vol = 0.13, slideTo = 0, cutoff = 0) {
+    toneAt(0, freq, dur, type, vol, slideTo, cutoff);
   }
   function drumKick(vol = 0.28) {
     if (!audioCtx || !masterGain || masterVol <= 0) return;
     const t = audioCtx.currentTime, o = audioCtx.createOscillator(), g = audioCtx.createGain();
     o.frequency.setValueAtTime(160, t); o.frequency.exponentialRampToValueAtTime(34, t + 0.12);
-    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.004); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
     o.connect(g); g.connect(masterGain); o.start(t); o.stop(t + 0.17);
   }
   function drumSnare(vol = 0.13, cutoff = 1800) {
     if (!audioCtx || !noiseBuf || !masterGain || masterVol <= 0) return;
     const t = audioCtx.currentTime, s = audioCtx.createBufferSource(); s.buffer = noiseBuf;
     const bp = audioCtx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(cutoff, t);
-    const g = audioCtx.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+    const g = audioCtx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.003); g.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
     s.connect(bp); bp.connect(g); g.connect(masterGain); s.start(t); s.stop(t + 0.12);
   }
   function seLowFieldNoise() {
-    tone(62, 0.45, 'sawtooth', 0.22, 34, 240);
+    toneAt(0, 62, 0.45, 'sawtooth', 0.22, 34, 240);
     if (audioCtx && noiseBuf && masterGain && masterVol > 0) {
       const t = audioCtx.currentTime, s = audioCtx.createBufferSource(); s.buffer = noiseBuf;
       const lp = audioCtx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(220, t);
-      const g = audioCtx.createGain(); g.gain.setValueAtTime(0.24, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
+      const g = audioCtx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.24, t + 0.03); g.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
       s.connect(lp); lp.connect(g); g.connect(masterGain); s.start(t); s.stop(t + 0.44);
     }
   }
@@ -460,7 +492,7 @@
     if (!audioCtx || !noiseBuf || !masterGain || masterVol <= 0) return;
     const t = audioCtx.currentTime, s = audioCtx.createBufferSource(); s.buffer = noiseBuf;
     const hp = audioCtx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.setValueAtTime(accent ? 7800 : 6200, t);
-    const g = audioCtx.createGain(); g.gain.setValueAtTime(accent ? 0.14 : 0.09, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
+    const g = audioCtx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(accent ? 0.14 : 0.09, t + 0.002); g.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
     s.connect(hp); hp.connect(g); g.connect(masterGain); s.start(t); s.stop(t + 0.06);
   }
   function playTrackStep(tr, isRemix, step) {
@@ -507,34 +539,36 @@
   const seStandbyReady = () => tone(784, 0.09, 'triangle', 0.16, 1174.66);
   const seCharging = (s2, p) => tone(s2 ? 520 + p * 560 : 260 + p * 260, 0.045, s2 ? 'square' : 'sawtooth', 0.06);
   const seDangerTick = () => tone(1220, 0.04, 'square', 0.085, 860);
-  const seBurst = () => { tone(180, 0.36, 'sawtooth', 0.28, 38); tone(95, 0.32, 'square', 0.22, 28); };
-  const seChargeShot = () => { tone(220, 0.28, 'sawtooth', 0.25, 1480, 4200); tone(660, 0.22, 'square', 0.14, 1760); };
+  const seBurst = () => { toneAt(0, 180, 0.36, 'sawtooth', 0.28, 38); toneAt(0, 95, 0.32, 'square', 0.22, 28); };
+  const seChargeShot = () => { toneAt(0, 220, 0.28, 'sawtooth', 0.25, 1480, 4200); toneAt(0.02, 660, 0.22, 'square', 0.14, 1760); };
   const seReflectShield = () => {
-    tone(330, 0.18, 'sine', 0.16, 1180);
-    setTimeout(() => tone(660, 0.16, 'triangle', 0.14, 1760), 45);
-    setTimeout(() => tone(1320, 0.12, 'sine', 0.10, 2093), 95);
+    const now = performance.now(); if (now - lastShieldSeAt < 65) return; lastShieldSeAt = now;
+    toneAt(0, 330, 0.18, 'sine', 0.16, 1180);
+    toneAt(0.045, 660, 0.16, 'triangle', 0.14, 1760);
+    toneAt(0.095, 1320, 0.12, 'sine', 0.10, 2093);
   };
   const seNormalShot = () => {
-    tone(1480, 0.055, 'sawtooth', 0.11, 620, 4200);
-    setTimeout(() => tone(1960, 0.045, 'square', 0.07, 980, 5000), 28);
+    const now = performance.now(); if (now - lastShotSeAt < 50) return; lastShotSeAt = now;
+    toneAt(0, 1480, 0.055, 'sawtooth', 0.11, 620, 4200);
+    toneAt(0.028, 1960, 0.045, 'square', 0.07, 980, 5000);
   };
   const seFallback = () => tone(740, 0.07, 'triangle', 0.09, 420);
-  const seLocked = () => { tone(190, 0.08, 'square', 0.14, 150); setTimeout(() => tone(160, 0.1, 'square', 0.12, 130), 75); };
+  const seLocked = () => { toneAt(0, 190, 0.08, 'square', 0.14, 150); toneAt(0.075, 160, 0.1, 'square', 0.12, 130); };
   const seDamageHit = () => {
-    tone(92, 0.42, 'sawtooth', 0.38, 26, 520);
-    tone(58, 0.38, 'square', 0.24, 22, 280);
+    toneAt(0, 92, 0.42, 'sawtooth', 0.38, 26, 520);
+    toneAt(0, 58, 0.38, 'square', 0.24, 22, 280);
     if (audioCtx && noiseBuf && masterGain && masterVol > 0) {
       const t = audioCtx.currentTime, s = audioCtx.createBufferSource(); s.buffer = noiseBuf;
       const lp = audioCtx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(950, t);
-      const g = audioCtx.createGain(); g.gain.setValueAtTime(0.30, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+      const g = audioCtx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.30, t + 0.005); g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
       s.connect(lp); lp.connect(g); g.connect(masterGain); s.start(t); s.stop(t + 0.25);
     }
   };
   const seKoBoom = () => { tone(140, 0.55, 'sawtooth', 0.32, 32); };
   const seCriticalFinish = () => {
-    tone(880, 0.14, 'square', 0.22, 1760);
-    setTimeout(() => tone(1174.66, 0.22, 'sawtooth', 0.24, 2093), 90);
-    setTimeout(() => tone(110, 0.65, 'sawtooth', 0.36, 28), 160);
+    toneAt(0, 880, 0.14, 'square', 0.22, 1760);
+    toneAt(0.09, 1174.66, 0.22, 'sawtooth', 0.24, 2093);
+    toneAt(0.16, 110, 0.65, 'sawtooth', 0.36, 28);
   };
 
   function tickBgm(dt) {
@@ -557,7 +591,7 @@
       }
     }
   }
-  function stopSoundPreview() { if (previewIv) { clearInterval(previewIv); previewIv = null; } }
+  function stopSoundPreview() { if (previewTimer) { clearTimeout(previewTimer); previewTimer = null; } }
   function initSoundSelect() {
     const sel = document.getElementById('soundTrackSelect'); sel.innerHTML = '';
     ALL_TRACKS.forEach((t, i) => { const op = document.createElement('option'); op.value = i; op.textContent = t.name; sel.appendChild(op); });
@@ -578,29 +612,45 @@
     initAudio(); stopSoundPreview();
     const sel = document.getElementById('soundTrackSelect');
     const v = sel.value; previewStep = 0;
-    if (v === 'ending') {
-      previewIv = setInterval(() => {
-        tone(ENDING_MELODY[previewStep % ENDING_MELODY.length], 0.3, 'triangle', 0.14); previewStep++;
-        if (previewStep >= ENDING_MELODY.length) {
-          if (previewAll) { sel.value = '0'; updateSoundMeta(); playSelectedPreview(); }
-          else if (!previewLoop) stopSoundPreview();
-        }
-      }, 240);
-      return;
-    }
-    const idx = Number(v) || 0;
-    const tr = ALL_TRACKS[idx] || ALL_TRACKS[0];
-    const ms = ((60 / (tr.bpm * (previewRemix ? 1.06 : 1))) / 4) * 1000;
-    previewIv = setInterval(() => {
-      playTrackStep(tr, previewRemix, previewStep++);
-      if (previewStep >= 128) {
-        if (previewAll) {
-          const nextIdx = idx + 1;
-          sel.value = nextIdx < ALL_TRACKS.length ? String(nextIdx) : 'ending';
-          updateSoundMeta(); playSelectedPreview();
-        } else if (!previewLoop) stopSoundPreview();
+    const startAt = audioCtx ? audioCtx.currentTime : 0;
+    let nextTime = startAt;
+    const schedule = () => {
+      if (!audioCtx) return;
+      if (v === 'ending') {
+        const ms = 240;
+        const tick = () => {
+          tone(ENDING_MELODY[previewStep % ENDING_MELODY.length], 0.3, 'triangle', 0.14); previewStep++;
+          if (previewStep >= ENDING_MELODY.length) {
+            if (previewAll) { sel.value = '0'; updateSoundMeta(); playSelectedPreview(); return; }
+            if (!previewLoop) { stopSoundPreview(); return; }
+            previewStep = 0;
+          }
+          nextTime += ms / 1000;
+          previewTimer = setTimeout(tick, Math.max(10, (nextTime - audioCtx.currentTime) * 1000));
+        };
+        previewTimer = setTimeout(tick, 0);
+        return;
       }
-    }, ms);
+      const idx = Number(v) || 0;
+      const tr = ALL_TRACKS[idx] || ALL_TRACKS[0];
+      const stepSec = (60 / (tr.bpm * (previewRemix ? 1.06 : 1))) / 4;
+      const tick = () => {
+        playTrackStep(tr, previewRemix, previewStep++);
+        if (previewStep >= 128) {
+          if (previewAll) {
+            const nextIdx = idx + 1;
+            sel.value = nextIdx < ALL_TRACKS.length ? String(nextIdx) : 'ending';
+            updateSoundMeta(); playSelectedPreview(); return;
+          }
+          if (!previewLoop) { stopSoundPreview(); return; }
+          previewStep = 0;
+        }
+        nextTime += stepSec;
+        previewTimer = setTimeout(tick, Math.max(10, (nextTime - audioCtx.currentTime) * 1000));
+      };
+      previewTimer = setTimeout(tick, 0);
+    };
+    schedule();
   }
   document.getElementById('soundPlayBtn').onclick = playSelectedPreview;
 
@@ -649,10 +699,10 @@
   function resetBalls() {
     balls = gameMode === 'buster'
       ? [
-          { x: 0.35, y: 0.22, dir: 1, speed: PULSE_SPEC.normal.speed, atk: PULSE_SPEC.normal.atk, type: 'normal', chargeReq: false, curve: 0, caught: false, trail: [] },
-          { x: 0.65, y: 0.04, dir: 1, speed: PULSE_SPEC.normal.speed * 0.96, atk: PULSE_SPEC.normal.atk, type: 'normal', chargeReq: false, curve: 0, caught: false, trail: [] }
+          { id: 0, x: 0.35, y: 0.22, dir: 1, speed: PULSE_SPEC.normal.speed, atk: PULSE_SPEC.normal.atk, type: 'normal', chargeReq: false, curve: 0, caught: false, trail: [] },
+          { id: 1, x: 0.65, y: 0.04, dir: 1, speed: PULSE_SPEC.normal.speed * 0.96, atk: PULSE_SPEC.normal.atk, type: 'normal', chargeReq: false, curve: 0, caught: false, trail: [] }
         ]
-      : [{ x: 0.5, y: 0.14, dir: 1, speed: PULSE_SPEC.normal.speed, atk: PULSE_SPEC.normal.atk, type: 'normal', chargeReq: false, curve: 0, caught: false, trail: [] }];
+      : [{ id: 0, x: 0.5, y: 0.14, dir: 1, speed: PULSE_SPEC.normal.speed, atk: PULSE_SPEC.normal.atk, type: 'normal', chargeReq: false, curve: 0, caught: false, trail: [] }];
   }
   function spawnSparks(x, y, col, n = 14) {
     for (let i = 0; i < n; i++) {
@@ -701,7 +751,6 @@
     hud.style.display = 'block'; topControls.style.display = 'flex'; running = true; countdownActive = true; prevTs = 0;
     cancelAnimationFrame(rafId); rafId = requestAnimationFrame(loop);
 
-    // v3.0 Start Sequence: Low noise -> Field Expansion… -> stand-by! -> Hi-hat beat count -> BGM start
     seLowFieldNoise();
     playCutin(token, 'Field Expansion…', `STAGE ${currentStageNum} / 3 // ${selectedTrack.name}`, 580, () => {
       seStandbyReady();
@@ -721,6 +770,7 @@
             setTimeout(() => {
               if (!running || token !== matchToken) return;
               banner.classList.remove('active');
+              bgmTimer = 0; bgmStep = 0;
               countdownActive = false;
               setJudge('ENGAGED', selectedTrack.theme);
             }, Math.min(260, beatMs * 0.6));
@@ -749,7 +799,9 @@
     const shards = Array.from({ length: shardCount }, () => { const a = Math.random() * Math.PI * 2, sp = (isCritical ? 120 : 60) + Math.random() * 240; return { x: 0, y: 0, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 12, sz: 4 + Math.random() * 10, col: isCritical ? (Math.random() < 0.5 ? '#ffd54f' : '#ffffff') : (win ? selectedTrack.theme : '#ff2a85') }; });
     koSeq = { timer: 0, duration: isCritical ? 1.85 : 1.35, win, isCritical, shards }; topControls.style.display = 'none';
   }
-  function afterKoSequence(win) {
+  function afterKoSequence(koInfo) {
+    const win = typeof koInfo === 'object' ? koInfo.win : koInfo;
+    const isCritical = typeof koInfo === 'object' ? !!koInfo.isCritical : false;
     koSeq = null;
     const token = matchToken;
     if (!win) {
@@ -758,7 +810,7 @@
       setTimeout(() => { banner.classList.remove('active'); hud.style.display = 'none'; showScreen('title'); }, 1500);
       return;
     }
-    playCutin(token, 'Stage clear', koSeq?.isCritical ? 'CRITICAL K.O.!!' : `${selectedTrack.name} DOWN`, 1050, () => {
+    playCutin(token, 'Stage clear', isCritical ? 'CRITICAL K.O.!!' : `${selectedTrack.name} DOWN`, 1050, () => {
       if (currentStageNum < 3) {
         const nextStage = currentStageNum + 1;
         const nextLabel = nextStage === 3 ? 'Boss Stage' : `Stage ${nextStage}`;
@@ -800,8 +852,10 @@
   }
   function triggerChargeBurst(b) {
     b.caught = false; held = [false, false, false]; activePointer = null; standbyNotified = false;
-    superGauge = 0; // v3.0: burst resets gauge to zero
-    seBurst(); spawnSparks(W * 0.5, hitY, '#ff2a85', 26); playerHp = Math.max(0, playerHp - BURST_DMG); setJudge(`BURST -${BURST_DMG}`, '#ff2a85', '#ff2a85', 14, 0.08);
+    superGauge = 0;
+    seBurst(); spawnSparks(W * 0.5, hitY, '#ff2a85', 26);
+    playerHp = Math.max(0, playerHp - BURST_DMG); playerDmgFlash = 0.55; seDamageHit();
+    setJudge(`BURST -${BURST_DMG}`, '#ff2a85', '#ff2a85', 14, 0.08);
     if (playerHp <= 0) { startKoCinematic(false, b); return; }
     Object.assign(b, { dir: -1, y: 0.90, x: 0.5, type: 'normal', speed: PULSE_SPEC.normal.speed * 0.9, atk: PULSE_SPEC.normal.atk, chargeReq: false, curve: 0, caught: false, trail: [] });
     updateHud();
@@ -816,7 +870,9 @@
         seReflectShield(); setJudge(`LOB +${Math.round(incomingSpec.missDmg * healScale)}`, PULSE_COLORS.shield, PULSE_COLORS.shield, 5, 0.03);
       } else if (waveOk) { shieldStreak = 0; seChargeShot(); setJudge('PARRY', PULSE_COLORS.wave, PULSE_COLORS.wave, 7, 0.04); }
       else { shieldStreak = 0; if (applyDamage('player', Math.round(incomingSpec.missDmg * 0.65), 'FAIL', '#ff3355', 9, 0.06, b)) return; }
-    } else { shieldStreak = 0; if (equipIdx === 2 && applyDamage('player', Math.round(incomingSpec.missDmg * 0.2), 'GRAZE', '#94a3b8', 2, 0.01, b)) return; }
+    } else {
+      shieldStreak = 0;
+    }
     const ramp = 1 + Math.min(0.45, rallyCount * 0.025);
     let outType = 'normal', outSpeed = PULSE_SPEC.normal.speed * ramp, outAtk = PULSE_SPEC.normal.atk, chargeReq = false, curve = 0;
     const outX = 0.25 + equipIdx * 0.25;
@@ -846,7 +902,7 @@
       seNormalShot();
     }
     Object.assign(b, { dir: -1, y: 0.92, type: outType, speed: outSpeed, atk: outAtk, chargeReq, curve, x: outX });
-    peerNet.send({ type: 'rally_sync', seq: ++peerNet.seq, x: outX, ballType: outType, speed: outSpeed, atk: outAtk, chargeReq });
+    peerNet.send({ type: 'rally_sync', seq: ++peerNet.seq, ballIdx: b.id || 0, x: outX, ballType: outType, speed: outSpeed, atk: outAtk, chargeReq });
     updateHud();
   }
   function detectSlot(cx, cy) {
@@ -1052,7 +1108,7 @@
       ctx.fillText(koSeq.win ? 'K.O.!!' : 'BREAKDOWN', cx, H * 0.22);
     }
     ctx.restore();
-    if (koSeq.timer >= koSeq.duration) afterKoSequence(koSeq.win);
+    if (koSeq.timer >= koSeq.duration) afterKoSequence({ win: koSeq.win, isCritical: koSeq.isCritical });
   }
 
   function loop(ts) {
