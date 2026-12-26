@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Beat Shooter 2 v2.5 (Yoke Cockpit, 2-Stage Charge Gauge & Force Aura)</title>
+<title>Beat Shooter 2 v2.6 (Yoke Cockpit, 2-Stage Charge Gauge & Force Aura)</title>
 <style>
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #03050d; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; touch-action: none; color: #fff; }
@@ -72,6 +72,7 @@
     <div class="sub-hud">
       <span class="lamp" id="stageLamp">STG 1/3</span>
       <span class="lamp" id="modeLamp">NORMAL</span>
+      <span class="lamp" id="superLamp" style="border-left-color:#ffd54f; color:#ffd54f;">SP 0%</span>
       <span id="judgeText" style="color:#ffd54f;">STANDBY</span>
     </div>
   </div>
@@ -89,7 +90,7 @@
   <!-- TITLE -->
   <section id="titleScreen" class="screen active">
     <div class="title-hero">
-      <div class="catch">PULSE DUEL SIMULATION // v2.5</div>
+      <div class="catch">PULSE DUEL SIMULATION // v2.6</div>
       <div class="logo">BEAT SHOOTER 2</div>
       <div class="credits">制作／美理慈庵<br>企画／料理長K</div>
     </div>
@@ -210,7 +211,7 @@
   const PULSE_SPEC = {
     normal: { atk: 12, missDmg: 16, speed: 0.72 },
     wave:   { atk: 30, missDmg: 30, speed: 1.44 },
-    shield: { atk:  6, missDmg: 20, speed: 0.62 }
+    shield: { atk:  1, missDmg: 16, speed: 0.42 }
   };
   // Judgment window (catch/return) vs Damage boundary (miss/hit)
   const JUDGE_LINE_Y = 0.74;   // Reception line (scope/indicator)
@@ -270,7 +271,7 @@
   ];
 
   const ALL_TRACKS = [...BASIC_TRACKS, ...BOSS_TRACKS];
-  const STORAGE_KEY = 'bs2_v25_unlocks';
+  const STORAGE_KEY = 'bs2_v26_unlocks';
 
   function loadUnlocks() {
     try {
@@ -453,7 +454,10 @@
   }
   function playTrackStep(tr, isRemix, step) {
     const rhythm = isRemix ? tr.rhythmRemix : tr.rhythmNorm, synth = isRemix ? tr.synthRemix : tr.synthNorm;
-    const root = tr.bass[Math.floor(step / 4) % tr.bass.length], arp = tr.arp[step % tr.arp.length];
+    const bar = Math.floor(step / 16);
+    const rootShift = (bar % 4 === 3) ? 1.12246 : (bar % 4 === 2 ? 1.25 : 1.0);
+    const root = tr.bass[Math.floor(step / 4) % tr.bass.length] * rootShift;
+    const arp = tr.arp[(step + (bar % 2) * 3) % tr.arp.length];
     const swing = (rhythm === 'jazzfunk' || rhythm === 'funk') && step % 2 === 1, noteFreq = swing ? arp * 1.015 : arp;
     if (rhythm === 'ambient') {
       if (step % 16 === 0) drumKick(0.26);
@@ -556,7 +560,9 @@
   const stars = Array.from({ length: 34 }, () => ({ x: Math.random(), y: Math.random(), z: 0.25 + Math.random() * 0.75, s: 1 + Math.random() * 2 }));
   const PLAYER_MAX_HP = 180, ENEMY_MAX_HP = 220;
   let running = false, countdownActive = false, rafId = 0, prevTs = 0, bgScroll = 0, frameTs = 0;
-  let playerHp = PLAYER_MAX_HP, enemyHp = ENEMY_MAX_HP, rallyCount = 0, shieldStreak = 0;
+  let playerHp = PLAYER_MAX_HP, enemyHp = ENEMY_MAX_HP, rallyCount = 0, shieldStreak = 0, superGauge = 0;
+  const canUseChargeShot = () => superGauge >= 100 || playerHp <= PLAYER_MAX_HP * 0.35;
+  function addSuperGauge(amount) { superGauge = Math.max(0, Math.min(100, superGauge + amount)); }
   let held = [false, false, false], chargeTime = [0, 0, 0], chargeSeTick = 0, standbyNotified = false;
   let judgeLabel = 'STANDBY', judgeCol = '#ffd54f', flash = 0, flashCol = '#00e5ff', shake = 0, hitStop = 0;
   let balls = [], activePointer = null, enemyX = 0.5, enemyTilt = 0, enemyHitFlash = 0;
@@ -591,13 +597,19 @@
     document.getElementById('playerHpText').textContent = `${Math.max(0, Math.round(playerHp))} / ${PLAYER_MAX_HP}`;
     document.getElementById('stageLamp').textContent = `STG ${currentStageNum}/3`;
     document.getElementById('modeLamp').textContent = gameMode === 'buster' ? 'BUSTER' : 'NORMAL';
+    const spEl = document.getElementById('superLamp');
+    if (spEl) {
+      const desperate = playerHp <= PLAYER_MAX_HP * 0.35;
+      spEl.textContent = superGauge >= 100 ? 'SP MAX!' : (desperate ? `SP ${Math.round(superGauge)}% (LIMIT)` : `SP ${Math.round(superGauge)}%`);
+      spEl.style.color = canUseChargeShot() ? '#ffd54f' : '#94a3b8';
+    }
     const jt = document.getElementById('judgeText'); jt.textContent = judgeLabel; jt.style.color = judgeCol;
   }
   function setJudge(txt, col, fCol = col, sh = 0, hs = 0) { judgeLabel = txt; judgeCol = col; flash = 0.65; flashCol = fCol; shake = Math.max(shake, sh); hitStop = Math.max(hitStop, hs); updateHud(); }
 
   function startStageMatch() {
     initAudio(); stopSoundPreview(); Object.values(screens).forEach(s => s.classList.remove('active'));
-    playerHp = PLAYER_MAX_HP; enemyHp = ENEMY_MAX_HP; rallyCount = 0; shieldStreak = 0; bgmTimer = 0; bgmStep = 0;
+    playerHp = PLAYER_MAX_HP; enemyHp = ENEMY_MAX_HP; rallyCount = 0; shieldStreak = 0; superGauge = 0; bgmTimer = 0; bgmStep = 0;
     endingActive = false; endingTimer = 0; endingStep = 0; endingLoops = 0;
     held = [false, false, false]; chargeTime = [0, 0, 0]; activePointer = null; hitStop = 0; standbyNotified = false;
     waveBeams = []; sparks = []; koSeq = null; enemyTilt = 0; enemyHitFlash = 0; resetBalls();
@@ -641,7 +653,7 @@
       setJudge(`${label} -${Math.round(dmg)}`, LINE_COLORS.playerDmg, LINE_COLORS.playerDmg, Math.max(sh, 10), Math.max(hs, 0.06));
       if (playerHp <= 0) { startKoCinematic(false, sourceBall); return true; }
     } else {
-      enemyHp = Math.max(0, enemyHp - dmg); enemyHitFlash = 0.35; enemyTilt = (Math.random() < 0.5 ? -1 : 1) * 0.28;
+      enemyHp = Math.max(0, enemyHp - dmg); addSuperGauge(dmg >= 25 ? 28 : 18); enemyHitFlash = 0.35; enemyTilt = (Math.random() < 0.5 ? -1 : 1) * 0.28;
       spawnSparks(W * enemyX, oppY, col, dmg >= 25 ? 22 : 12); setJudge(`HIT -${Math.round(dmg)}`, col, col, dmg >= 25 ? 8 : 4, 0.02);
       if (enemyHp <= 0) { startKoCinematic(true, sourceBall); return true; }
     }
@@ -681,14 +693,24 @@
     const ramp = 1 + Math.min(0.45, rallyCount * 0.025);
     let outType = 'normal', outSpeed = PULSE_SPEC.normal.speed * ramp, outAtk = PULSE_SPEC.normal.atk, chargeReq = false, curve = 0;
     const outX = 0.25 + equipIdx * 0.25;
-    if (!wasSpecial && equipIdx === 1 && waveOk) {
+    if (!wasSpecial && equipIdx === 1 && waveOk && canUseChargeShot()) {
+      superGauge = 0; // consumed on super charge shot
       outType = 'wave'; outSpeed = PULSE_SPEC.wave.speed * Math.min(1.25, ramp); outAtk = waveEval.atk; chargeReq = true; seChargeShot();
       waveBeams.push({ x1: W * 0.5, y1: hitY, x2: W * enemyX, y2: oppY, life: 0.36, maxLife: 0.36, col: waveEval.atk === 30 ? '#fff59d' : PULSE_COLORS.wave, width: waveEval.atk === 30 ? 32 : 20 });
-      spawnSparks(W * 0.5, hitY, PULSE_COLORS.wave, 20); setJudge(waveEval.label, PULSE_COLORS.wave, PULSE_COLORS.wave, waveEval.atk === 30 ? 11 : 7, 0.04);
+      spawnSparks(W * 0.5, hitY, PULSE_COLORS.wave, 20); setJudge(`SUPER ${waveEval.label}`, PULSE_COLORS.wave, PULSE_COLORS.wave, waveEval.atk === 30 ? 11 : 7, 0.04);
     } else if (!wasSpecial && equipIdx === 0) {
-      outType = 'shield'; outSpeed = PULSE_SPEC.shield.speed; outAtk = PULSE_SPEC.shield.atk; chargeReq = true; curve = (Math.random() < 0.5 ? -1 : 1) * 0.46;
-      seReflectShield(); setJudge('LOB (6)', PULSE_COLORS.shield, PULSE_COLORS.shield, 5, 0.02);
-    } else { if (equipIdx === 1 && !waveOk) seFallback(); else seNormalShot(); setJudge('NORMAL (12)', PULSE_COLORS.normal); }
+      const healAmt = Math.max(4, Math.round(incomingSpec.missDmg * 0.45));
+      playerHp = Math.min(PLAYER_MAX_HP, playerHp + healAmt);
+      addSuperGauge(7);
+      outType = 'shield'; outSpeed = PULSE_SPEC.shield.speed; outAtk = PULSE_SPEC.shield.atk; chargeReq = false; curve = (Math.random() < 0.5 ? -1 : 1) * 0.55;
+      seReflectShield(); setJudge(`ABSORB +${healAmt} / LOB (1)`, PULSE_COLORS.shield, PULSE_COLORS.shield, 5, 0.02);
+    } else {
+      addSuperGauge(8);
+      if (equipIdx === 1 && !canUseChargeShot()) setJudge('SP LOCKED -> NORMAL (12)', '#94a3b8');
+      else if (equipIdx === 1 && !waveOk) seFallback();
+      else setJudge('NORMAL (12)', PULSE_COLORS.normal);
+      seNormalShot();
+    }
     Object.assign(b, { dir: -1, y: 0.92, type: outType, speed: outSpeed, atk: outAtk, chargeReq, curve, x: outX });
     peerNet.send({ type: 'rally_sync', seq: ++peerNet.seq, x: outX, ballType: outType, speed: outSpeed, atk: outAtk, chargeReq });
     updateHud();
@@ -844,7 +866,8 @@
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.moveTo(gx + s1W, gy - 2); ctx.lineTo(gx + s1W, gy + gh + 2); ctx.stroke();
     ctx.fillStyle = '#e2e8f0'; ctx.font = '900 9px sans-serif'; ctx.textAlign = 'center';
-    const label = !active ? '2-STAGE CHARGE READY' : (danger ? 'DANGER! RELEASE NOW!!' : (inStage2 ? 'STAGE 2 : WAVE POWER' : 'STAGE 1 : LOCKING'));
+    const unlocked = canUseChargeShot();
+    const label = !unlocked ? 'SP LOCKED (GUARD/HIT TO CHARGE)' : (!active ? 'SUPER CHARGE READY!' : (danger ? 'DANGER! RELEASE NOW!!' : (inStage2 ? 'STAGE 2 : SUPER WAVE' : 'STAGE 1 : LOCKING')));
     ctx.fillStyle = danger ? '#ff85b3' : (inStage2 ? '#ffd54f' : '#cbd5e1');
     ctx.fillText(label, W * 0.5, gy - 6);
     ctx.restore();
