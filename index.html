@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Beat Shooter 2 v2.7 (Yoke Cockpit, 2-Stage Charge Gauge & Force Aura)</title>
+<title>Beat Shooter 2 v2.8 (Yoke Cockpit, 2-Stage Charge Gauge & Force Aura)</title>
 <style>
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #03050d; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; touch-action: none; color: #fff; }
@@ -90,7 +90,7 @@
   <!-- TITLE -->
   <section id="titleScreen" class="screen active">
     <div class="title-hero">
-      <div class="catch">PULSE DUEL SIMULATION // v2.7</div>
+      <div class="catch">PULSE DUEL SIMULATION // v2.8</div>
       <div class="logo">BEAT SHOOTER 2</div>
       <div class="credits">制作／美理慈庵<br>企画／料理長K</div>
     </div>
@@ -272,7 +272,7 @@
   ];
 
   const ALL_TRACKS = [...BASIC_TRACKS, ...BOSS_TRACKS];
-  const STORAGE_KEY = 'bs2_v27_unlocks';
+  const STORAGE_KEY = 'bs2_v28_unlocks';
 
   function loadUnlocks() {
     try {
@@ -468,16 +468,35 @@
       if (step % 4 === 0) tone(noteFreq * 0.5, 0.36, 'triangle', 0.07, 0, 1400);
       return;
     }
+    const gate = Math.max(0.05, Math.min(0.11, (60 / tr.bpm) / 5));
     if (rhythm === 'break') {
-      if (step % 8 === 0 || step % 16 === 6 || step % 16 === 11) drumKick(0.27);
-      if (step % 8 === 4 || step % 16 === 14) drumSnare(0.15, 2200);
-      tone(root, 0.12, 'sawtooth', 0.11, 0, 1900);
-    } else if (rhythm === 'dubstep') { if (step % 8 === 0) drumKick(0.32); if (step % 8 === 4) drumSnare(0.2, 1100); if (step % 2 === 0) tone(root * (1 + Math.sin(step) * 0.12), 0.18, 'sawtooth', 0.13, 0, 750); }
-    else if (rhythm === 'jazzfunk') { if (step % 4 === 0 || step % 16 === 10) drumKick(0.24); if (step % 8 === 4) drumSnare(0.12, 2400); tone(root * (step % 2 === 0 ? 1 : 1.5), 0.13, 'triangle', 0.13, 0, 1800); if (step % 2 === 0) tone(noteFreq * 0.5, 0.09, 'sine', 0.08); }
-    else if (rhythm === 'dnb' || rhythm === 'breakcore') { if (step % 8 === 0 || step % 16 === 10) drumKick(0.28); if (step % 8 === 4 || (rhythm === 'breakcore' && step % 16 === 14)) drumSnare(0.16, 2600); tone(root, 0.11, synth === 'fm' ? 'sine' : 'sawtooth', 0.12, 0, 2400); }
-    else if (rhythm === 'march' || rhythm === 'metal') { if (step % 4 === 0) drumKick(0.3); if (step % 4 === 2) drumSnare(0.15, 1600); tone(root * (step % 2 === 1 && rhythm === 'metal' ? 2 : 1), 0.1, 'square', 0.09, 0, 2200); }
-    else { if (step % 4 === 0) drumKick(0.28); if (step % 8 === 4) drumSnare(0.12, 2000); tone(root, 0.12, synth === 'pulse' ? 'square' : 'sawtooth', 0.1, 0, 1600); }
-    if (step % 2 === 0 || rhythm === 'chaos') tone(noteFreq, 0.09, synth === 'square' || synth === 'digirock' ? 'square' : 'triangle', 0.07, 0, 3800);
+      if (step % 8 === 0 || step % 16 === 6 || step % 16 === 11) drumKick(0.26);
+      if (step % 8 === 4 || step % 16 === 14) drumSnare(0.14, 2400);
+      if (step % 2 === 0) tone(root, gate, 'sawtooth', 0.10, 0, 1600);
+    } else if (rhythm === 'dubstep') {
+      if (step % 8 === 0) drumKick(0.30);
+      if (step % 8 === 4) drumSnare(0.18, 1200);
+      if (step % 2 === 0) tone(root * (1 + Math.sin(step) * 0.08), gate * 1.1, 'sawtooth', 0.11, 0, 720);
+    } else if (rhythm === 'jazzfunk') {
+      if (step % 4 === 0 || step % 16 === 10) drumKick(0.22);
+      if (step % 8 === 4) drumSnare(0.11, 2600);
+      if (step % 2 === 0) tone(root * (step % 4 === 0 ? 1 : 1.5), gate, 'triangle', 0.11, 0, 1700);
+    } else if (rhythm === 'dnb' || rhythm === 'breakcore') {
+      if (step % 8 === 0 || step % 16 === 10) drumKick(0.25);
+      if (step % 8 === 4 || (rhythm === 'breakcore' && step % 16 === 14)) drumSnare(0.14, 2800);
+      if (step % 2 === 0) tone(root, gate, synth === 'fm' ? 'sine' : 'sawtooth', 0.10, 0, 2200);
+    } else if (rhythm === 'march' || rhythm === 'metal') {
+      if (step % 4 === 0) drumKick(0.27);
+      if (step % 4 === 2) drumSnare(0.13, 1700);
+      if (step % 2 === 0) tone(root * (step % 4 === 2 && rhythm === 'metal' ? 2 : 1), gate, 'square', 0.08, 0, 1900);
+    } else {
+      if (step % 4 === 0) drumKick(0.25);
+      if (step % 8 === 4) drumSnare(0.11, 2100);
+      if (step % 2 === 0) tone(root, gate, synth === 'pulse' ? 'square' : 'sawtooth', 0.09, 0, 1500);
+    }
+    if (step % 4 === 0 || (rhythm === 'chaos' && step % 2 === 0)) {
+      tone(noteFreq, gate * 0.85, synth === 'square' || synth === 'digirock' ? 'square' : 'triangle', 0.06, 0, 3200);
+    }
   }
   const seCatch = () => tone(520, 0.06, 'sine', 0.12, 740);
   const seStandbyReady = () => tone(784, 0.09, 'triangle', 0.16, 1174.66);
@@ -492,12 +511,18 @@
   const seDamageHit = () => { tone(120, 0.34, 'sawtooth', 0.32, 34, 900); if (audioCtx && noiseBuf && masterGain && masterVol > 0) { const t = audioCtx.currentTime, s = audioCtx.createBufferSource(); s.buffer = noiseBuf; const g = audioCtx.createGain(); g.gain.setValueAtTime(0.22, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18); s.connect(g); g.connect(masterGain); s.start(t); s.stop(t + 0.19); } };
   const seCountdown = f => f ? tone(920, 0.24, 'triangle', 0.22, 1420) : tone(540, 0.11, 'sine', 0.15);
   const seKoBoom = () => { tone(140, 0.55, 'sawtooth', 0.32, 32); };
+  const seCriticalFinish = () => {
+    tone(880, 0.14, 'square', 0.22, 1760);
+    setTimeout(() => tone(1174.66, 0.22, 'sawtooth', 0.24, 2093), 90);
+    setTimeout(() => tone(110, 0.65, 'sawtooth', 0.36, 28), 160);
+  };
 
   function tickBgm(dt) {
     if (!audioCtx || !running || countdownActive || koSeq || endingActive) return;
     const isRemix = gameMode === 'buster', bpmNow = selectedTrack.bpm * (isRemix ? 1.06 : 1.0);
-    bgmTimer += dt; const stepSec = (60 / bpmNow) / 4;
-    if (bgmTimer >= stepSec) { bgmTimer -= stepSec; playTrackStep(selectedTrack, isRemix, bgmStep++); }
+    const stepSec = (60 / bpmNow) / 4;
+    bgmTimer += Math.min(dt, stepSec * 0.9);
+    if (bgmTimer >= stepSec) { bgmTimer = bgmTimer % stepSec; playTrackStep(selectedTrack, isRemix, bgmStep++); }
   }
   function tickEndingBgm(dt) {
     if (!endingActive) return;
@@ -588,8 +613,9 @@
   const PLAYER_MAX_HP = 180, ENEMY_MAX_HP = 220;
   let running = false, countdownActive = false, rafId = 0, prevTs = 0, bgScroll = 0, frameTs = 0;
   let playerHp = PLAYER_MAX_HP, enemyHp = ENEMY_MAX_HP, rallyCount = 0, shieldStreak = 0, superGauge = 0;
-  const canUseChargeShot = () => superGauge >= 100 || playerHp <= PLAYER_MAX_HP * 0.35;
-  function addSuperGauge(amount) { superGauge = Math.max(0, Math.min(100, superGauge + amount)); }
+  const getSuperLevel = () => (playerHp <= PLAYER_MAX_HP * 0.35) ? 3 : Math.floor(superGauge / 100);
+  const canUseChargeShot = () => getSuperLevel() >= 1;
+  function addSuperGauge(amount) { superGauge = Math.max(0, Math.min(300, superGauge + amount)); }
   let held = [false, false, false], chargeTime = [0, 0, 0], chargeSeTick = 0, standbyNotified = false;
   let judgeLabel = 'STANDBY', judgeCol = '#ffd54f', flash = 0, flashCol = '#00e5ff', shake = 0, hitStop = 0;
   let balls = [], activePointer = null, enemyX = 0.5, enemyTilt = 0, enemyHitFlash = 0;
@@ -627,8 +653,10 @@
     const spEl = document.getElementById('superLamp');
     if (spEl) {
       const desperate = playerHp <= PLAYER_MAX_HP * 0.35;
-      spEl.textContent = superGauge >= 100 ? 'SP MAX!' : (desperate ? `SP ${Math.round(superGauge)}% (LIMIT)` : `SP ${Math.round(superGauge)}%`);
-      spEl.style.color = canUseChargeShot() ? '#ffd54f' : '#94a3b8';
+      const lv = getSuperLevel();
+      const rem = Math.round(superGauge % 100);
+      spEl.textContent = desperate ? 'SP LV3 (LIMIT!)' : (lv >= 3 ? 'SP LV3 MAX!' : `SP LV${lv} (${rem}%)`);
+      spEl.style.color = lv >= 1 ? '#ffd54f' : '#94a3b8';
     }
     const jt = document.getElementById('judgeText'); jt.textContent = judgeLabel; jt.style.color = judgeCol;
   }
@@ -663,9 +691,12 @@
     saveUnlocks();
   }
   function startKoCinematic(win, lastBall) {
-    seKoBoom(); if (win) applyModeUnlockOnWin();
-    const shards = Array.from({ length: 24 }, () => { const a = Math.random() * Math.PI * 2, sp = 60 + Math.random() * 210; return { x: 0, y: 0, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 10, sz: 4 + Math.random() * 9, col: win ? selectedTrack.theme : '#ff2a85' }; });
-    koSeq = { timer: 0, duration: 1.35, win, shards }; topControls.style.display = 'none';
+    const isCritical = !!(win && lastBall && lastBall.type === 'wave');
+    if (isCritical) seCriticalFinish(); else seKoBoom();
+    if (win) applyModeUnlockOnWin();
+    const shardCount = isCritical ? 40 : 24;
+    const shards = Array.from({ length: shardCount }, () => { const a = Math.random() * Math.PI * 2, sp = (isCritical ? 120 : 60) + Math.random() * 240; return { x: 0, y: 0, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 12, sz: 4 + Math.random() * 10, col: isCritical ? (Math.random() < 0.5 ? '#ffd54f' : '#ffffff') : (win ? selectedTrack.theme : '#ff2a85') }; });
+    koSeq = { timer: 0, duration: isCritical ? 1.85 : 1.35, win, isCritical, shards }; topControls.style.display = 'none';
   }
   function afterKoSequence(win) {
     koSeq = null;
@@ -721,10 +752,14 @@
     let outType = 'normal', outSpeed = PULSE_SPEC.normal.speed * ramp, outAtk = PULSE_SPEC.normal.atk, chargeReq = false, curve = 0;
     const outX = 0.25 + equipIdx * 0.25;
     if (!wasSpecial && equipIdx === 1 && waveOk && canUseChargeShot()) {
-      superGauge = 0; // consumed on super charge shot
-      outType = 'wave'; outSpeed = PULSE_SPEC.wave.speed * Math.min(1.25, ramp); outAtk = waveEval.atk; chargeReq = true; seChargeShot();
-      waveBeams.push({ x1: W * 0.5, y1: hitY, x2: W * enemyX, y2: oppY, life: 0.36, maxLife: 0.36, col: waveEval.atk === 30 ? '#fff59d' : PULSE_COLORS.wave, width: waveEval.atk === 30 ? 32 : 20 });
-      spawnSparks(W * 0.5, hitY, PULSE_COLORS.wave, 20); setJudge(`SUPER ${waveEval.label}`, PULSE_COLORS.wave, PULSE_COLORS.wave, waveEval.atk === 30 ? 11 : 7, 0.04);
+      const lv = getSuperLevel();
+      superGauge = 0; // current-level full release
+      const lvBonus = lv >= 3 ? 35 : (lv === 2 ? 15 : 0);
+      outType = 'wave'; outSpeed = PULSE_SPEC.wave.speed * Math.min(1.25 + lv * 0.08, ramp + lv * 0.08);
+      outAtk = waveEval.atk + lvBonus; chargeReq = true; seChargeShot();
+      waveBeams.push({ x1: W * 0.5, y1: hitY, x2: W * enemyX, y2: oppY, life: 0.42, maxLife: 0.42, col: lv >= 3 ? '#ffffff' : (lv === 2 ? '#fff59d' : PULSE_COLORS.wave), width: 20 + lv * 10 });
+      spawnSparks(W * 0.5, hitY, lv >= 3 ? '#fff' : PULSE_COLORS.wave, 18 + lv * 8);
+      setJudge(`LV${lv} WAVE (${outAtk})`, PULSE_COLORS.wave, PULSE_COLORS.wave, 7 + lv * 3, 0.04 + lv * 0.015);
     } else if (!wasSpecial && equipIdx === 0) {
       const healAmt = Math.max(4, Math.round(incomingSpec.missDmg * 0.45));
       playerHp = Math.min(PLAYER_MAX_HP, playerHp + healAmt);
@@ -881,20 +916,25 @@
     ctx.fillRect(gx - 2, gy - 2, gw + 4, gh + 4);
 
     if (!active) {
-      // Horizontal SP Gauge / Limiter Unleash visual
-      const ratio = desperate ? 1 : Math.min(1, superGauge / 100);
+      const lv = getSuperLevel();
+      const ratio = desperate ? 1 : Math.min(1, superGauge / 300);
       ctx.strokeStyle = unlocked ? '#ffd54f' : 'rgba(148,163,184,0.45)';
       ctx.lineWidth = unlocked ? 2.2 : 1.4;
       ctx.strokeRect(gx - 2, gy - 2, gw + 4, gh + 4);
       const grad = ctx.createLinearGradient(gx, gy, gx + gw, gy);
       if (desperate) { grad.addColorStop(0, '#ff2a85'); grad.addColorStop(1, '#ffd54f'); }
-      else if (unlocked) { grad.addColorStop(0, '#ffd54f'); grad.addColorStop(1, '#fff59d'); }
+      else if (lv >= 3) { grad.addColorStop(0, '#ffd54f'); grad.addColorStop(1, '#ffffff'); }
+      else if (lv >= 1) { grad.addColorStop(0, '#0ea5e9'); grad.addColorStop(1, '#ffd54f'); }
       else { grad.addColorStop(0, '#0284c7'); grad.addColorStop(1, '#38bdf8'); }
       ctx.fillStyle = grad;
       ctx.fillRect(gx, gy, gw * ratio, gh);
+      // Segment dividers for LV1 / LV2 / LV3
+      ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 1.4;
+      [1/3, 2/3].forEach(f => { const lx = gx + gw * f; ctx.beginPath(); ctx.moveTo(lx, gy - 2); ctx.lineTo(lx, gy + gh + 2); ctx.stroke(); });
       ctx.fillStyle = unlocked ? '#050814' : '#e2e8f0';
       ctx.font = '900 9px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(desperate ? 'LIMITER RELEASED (∞)' : (unlocked ? 'SP MAX — CHARGE READY' : `SP ${Math.round(superGauge)}%`), W * 0.5, gy + 10.5);
+      const txt = desperate ? 'LIMITER RELEASED — LV3 ∞' : (lv >= 3 ? 'SP LV3 MAX — RELEASE!' : `SP LV${lv} (${Math.round(superGauge % 100)}%)`);
+      ctx.fillText(txt, W * 0.5, gy + 10.5);
       ctx.restore();
       return;
     }
@@ -955,7 +995,18 @@
     ctx.save(); ctx.fillStyle = `rgba(3,5,13,${0.8 * Math.min(1, p * 2)})`; ctx.fillRect(0, 0, W, H);
     if (p < 0.35) drawEnemyMecha(cx, cy, 1.8 - p, p * 1.4, 1);
     else for (const s of koSeq.shards) { s.x += s.vx * dt; s.y += s.vy * dt; s.rot += s.vr * dt; ctx.save(); ctx.translate(cx + s.x, cy + s.y); ctx.rotate(s.rot); ctx.fillStyle = s.col; ctx.globalAlpha = Math.max(0, 1 - (p - 0.3) / 0.7); ctx.fillRect(-s.sz / 2, -s.sz / 2, s.sz, s.sz * 0.5); ctx.restore(); }
-    ctx.fillStyle = '#fff'; ctx.font = 'italic 900 32px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(koSeq.win ? 'K.O.!!' : 'BREAKDOWN', cx, H * 0.22); ctx.restore();
+    if (koSeq.isCritical) {
+      ctx.strokeStyle = '#ffd54f'; ctx.lineWidth = Math.max(1, 12 * (1 - p));
+      ctx.beginPath(); ctx.arc(cx, cy, 24 + p * W * 0.72, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#ffd54f'; ctx.font = 'italic 900 36px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('CRITICAL K.O.!!', cx, H * 0.20);
+      ctx.fillStyle = '#fff'; ctx.font = '800 13px sans-serif';
+      ctx.fillText('SPECIAL WAVE FINISH', cx, H * 0.25);
+    } else {
+      ctx.fillStyle = '#fff'; ctx.font = 'italic 900 32px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(koSeq.win ? 'K.O.!!' : 'BREAKDOWN', cx, H * 0.22);
+    }
+    ctx.restore();
     if (koSeq.timer >= koSeq.duration) afterKoSequence(koSeq.win);
   }
 
