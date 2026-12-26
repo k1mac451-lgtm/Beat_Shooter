@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Beat Shooter 2 v2.4 (Yoke Cockpit, 2-Stage Charge Gauge & Force Aura)</title>
+<title>Beat Shooter 2 v2.5 (Yoke Cockpit, 2-Stage Charge Gauge & Force Aura)</title>
 <style>
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #03050d; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; touch-action: none; color: #fff; }
@@ -89,7 +89,7 @@
   <!-- TITLE -->
   <section id="titleScreen" class="screen active">
     <div class="title-hero">
-      <div class="catch">PULSE DUEL SIMULATION // v2.4</div>
+      <div class="catch">PULSE DUEL SIMULATION // v2.5</div>
       <div class="logo">BEAT SHOOTER 2</div>
       <div class="credits">制作／美理慈庵<br>企画／料理長K</div>
     </div>
@@ -212,24 +212,33 @@
     wave:   { atk: 30, missDmg: 30, speed: 1.44 },
     shield: { atk:  6, missDmg: 20, speed: 0.62 }
   };
+  // Judgment window (catch/return) vs Damage boundary (miss/hit)
+  const JUDGE_LINE_Y = 0.74;   // Reception line (scope/indicator)
+  const DAMAGE_LINE_Y = 1.06;  // Damage boundary (beyond this -> player takes damage)
+  const LINE_COLORS = {
+    judge: '#38bdf8',
+    judgeReady: '#ffd54f',
+    damage: '#ff2a55',
+    playerDmg: '#ff1744'
+  };
   const CHARGE_STAGE1_SEC = 0.36, CHARGE_STAGE2_SEC = 0.54, BURST_DMG = 30;
 
   const BASIC_TRACKS = [
-    { id: 'blitz', name: 'BLITZ', group: 'basic', bpm: 138, theme: '#00e5ff', aiSkill: 0.85,
-      genreNorm: 'Cyber Breakbeats', genreRemix: 'Hard Drum & Bass',
-      rhythmNorm: 'break', rhythmRemix: 'dnb', synthNorm: 'saw', synthRemix: 'fm',
+    { id: 'blitz', name: 'BLITZ', group: 'basic', bpm: 132, theme: '#00e5ff', aiSkill: 0.85,
+      genreNorm: 'Breakbeats / Digi-Rock', genreRemix: 'Hard DnB & Riff Core',
+      rhythmNorm: 'break', rhythmRemix: 'dnb', synthNorm: 'digirock', synthRemix: 'fm',
       bgTop: '#041226', bgBot: '#091f3a', gridCol: 'rgba(0,229,255,0.28)',
       bass: [55,55,65.41,73.42,82.41,73.42,65.41,49], arp: [440,523.25,659.25,783.99,880,783.99,659.25,523.25] },
-    { id: 'volt', name: 'VOLT', group: 'basic', bpm: 124, theme: '#ffd54f', aiSkill: 0.90,
-      genreNorm: 'Synth Funk / Disco', genreRemix: 'Jazz Funk & Acid',
-      rhythmNorm: 'funk', rhythmRemix: 'jazzfunk', synthNorm: 'tri', synthRemix: 'acid',
+    { id: 'volt', name: 'VOLT', group: 'basic', bpm: 108, theme: '#ffd54f', aiSkill: 0.90,
+      genreNorm: 'Mid-Tempo Jazz Funk', genreRemix: 'Heavy Acid Groove',
+      rhythmNorm: 'jazzfunk', rhythmRemix: 'funk', synthNorm: 'tri', synthRemix: 'acid',
       bgTop: '#160726', bgBot: '#0b1029', gridCol: 'rgba(255,213,79,0.24)',
       bass: [65.41,73.42,82.41,98,110,98,82.41,73.42], arp: [523.25,659.25,783.99,987.77,1046.5,880,783.99,659.25] },
-    { id: 'afterburner', name: 'AFTERBURNER', group: 'basic', bpm: 154, theme: '#38bdf8', aiSkill: 0.92,
-      genreNorm: 'Trance Lead', genreRemix: 'Chiptune Breakcore',
-      rhythmNorm: 'trance', rhythmRemix: 'breakcore', synthNorm: 'pulse', synthRemix: 'square',
+    { id: 'afterburner', name: 'AFTERBURNER', group: 'basic', bpm: 96, theme: '#38bdf8', aiSkill: 0.92,
+      genreNorm: 'Slow Heavy Ambient Techno', genreRemix: 'Breakcore Pulse Drift',
+      rhythmNorm: 'ambient', rhythmRemix: 'breakcore', synthNorm: 'pad', synthRemix: 'square',
       bgTop: '#051a2e', bgBot: '#081224', gridCol: 'rgba(56,189,248,0.28)',
-      bass: [58.27,58.27,73.42,87.31,98,87.31,73.42,55], arp: [587.33,698.46,880,1046.5,1174.66,1046.5,880,698.46] }
+      bass: [43.65,43.65,55,65.41,49,49,58.27,43.65], arp: [349.23,440,523.25,659.25,587.33,523.25,440,392] }
   ];
 
   const BOSS_TRACKS = [
@@ -261,7 +270,7 @@
   ];
 
   const ALL_TRACKS = [...BASIC_TRACKS, ...BOSS_TRACKS];
-  const STORAGE_KEY = 'bs2_v24_unlocks';
+  const STORAGE_KEY = 'bs2_v25_unlocks';
 
   function loadUnlocks() {
     try {
@@ -446,23 +455,34 @@
     const rhythm = isRemix ? tr.rhythmRemix : tr.rhythmNorm, synth = isRemix ? tr.synthRemix : tr.synthNorm;
     const root = tr.bass[Math.floor(step / 4) % tr.bass.length], arp = tr.arp[step % tr.arp.length];
     const swing = (rhythm === 'jazzfunk' || rhythm === 'funk') && step % 2 === 1, noteFreq = swing ? arp * 1.015 : arp;
-    if (rhythm === 'dubstep') { if (step % 8 === 0) drumKick(0.32); if (step % 8 === 4) drumSnare(0.2, 1100); if (step % 2 === 0) tone(root * (1 + Math.sin(step) * 0.12), 0.18, 'sawtooth', 0.13, 0, 750); }
+    if (rhythm === 'ambient') {
+      if (step % 16 === 0) drumKick(0.26);
+      if (step % 16 === 8) drumSnare(0.08, 950);
+      tone(root * 0.5, 0.45, 'sine', 0.13, 0, 620);
+      if (step % 4 === 0) tone(noteFreq * 0.5, 0.36, 'triangle', 0.07, 0, 1400);
+      return;
+    }
+    if (rhythm === 'break') {
+      if (step % 8 === 0 || step % 16 === 6 || step % 16 === 11) drumKick(0.27);
+      if (step % 8 === 4 || step % 16 === 14) drumSnare(0.15, 2200);
+      tone(root, 0.12, 'sawtooth', 0.11, 0, 1900);
+    } else if (rhythm === 'dubstep') { if (step % 8 === 0) drumKick(0.32); if (step % 8 === 4) drumSnare(0.2, 1100); if (step % 2 === 0) tone(root * (1 + Math.sin(step) * 0.12), 0.18, 'sawtooth', 0.13, 0, 750); }
     else if (rhythm === 'jazzfunk') { if (step % 4 === 0 || step % 16 === 10) drumKick(0.24); if (step % 8 === 4) drumSnare(0.12, 2400); tone(root * (step % 2 === 0 ? 1 : 1.5), 0.13, 'triangle', 0.13, 0, 1800); if (step % 2 === 0) tone(noteFreq * 0.5, 0.09, 'sine', 0.08); }
     else if (rhythm === 'dnb' || rhythm === 'breakcore') { if (step % 8 === 0 || step % 16 === 10) drumKick(0.28); if (step % 8 === 4 || (rhythm === 'breakcore' && step % 16 === 14)) drumSnare(0.16, 2600); tone(root, 0.11, synth === 'fm' ? 'sine' : 'sawtooth', 0.12, 0, 2400); }
     else if (rhythm === 'march' || rhythm === 'metal') { if (step % 4 === 0) drumKick(0.3); if (step % 4 === 2) drumSnare(0.15, 1600); tone(root * (step % 2 === 1 && rhythm === 'metal' ? 2 : 1), 0.1, 'square', 0.09, 0, 2200); }
     else { if (step % 4 === 0) drumKick(0.28); if (step % 8 === 4) drumSnare(0.12, 2000); tone(root, 0.12, synth === 'pulse' ? 'square' : 'sawtooth', 0.1, 0, 1600); }
-    if (step % 2 === 0 || rhythm === 'chaos') tone(noteFreq, 0.09, synth === 'square' ? 'square' : 'triangle', 0.065, 0, 3800);
+    if (step % 2 === 0 || rhythm === 'chaos') tone(noteFreq, 0.09, synth === 'square' || synth === 'digirock' ? 'square' : 'triangle', 0.07, 0, 3800);
   }
   const seCatch = () => tone(520, 0.06, 'sine', 0.12, 740);
   const seStandbyReady = () => tone(784, 0.09, 'triangle', 0.16, 1174.66);
   const seCharging = (s2, p) => tone(s2 ? 520 + p * 560 : 260 + p * 260, 0.045, s2 ? 'square' : 'sawtooth', 0.06);
   const seDangerTick = () => tone(1220, 0.04, 'square', 0.085, 860);
   const seBurst = () => { tone(180, 0.36, 'sawtooth', 0.28, 38); tone(95, 0.32, 'square', 0.22, 28); };
-  const seWaveFire = () => { tone(240, 0.26, 'sawtooth', 0.24, 1280); tone(1020, 0.24, 'triangle', 0.18, 180); };
-  const seShieldDeflect = () => tone(720, 0.14, 'triangle', 0.18, 1320);
-  const seNormalShot = () => tone(460, 0.07, 'triangle', 0.12, 620);
+  const seChargeShot = () => { tone(220, 0.28, 'sawtooth', 0.25, 1480, 4200); tone(660, 0.22, 'square', 0.14, 1760); };
+  const seReflectShield = () => { tone(880, 0.16, 'sine', 0.2, 1760); tone(440, 0.12, 'triangle', 0.12, 990); };
+  const seNormalShot = () => { tone(390, 0.08, 'square', 0.11, 260, 2200); };
   const seFallback = () => tone(280, 0.09, 'square', 0.09, 180);
-  const seMiss = () => { tone(150, 0.25, 'sawtooth', 0.24, 52); };
+  const seDamageHit = () => { tone(120, 0.34, 'sawtooth', 0.32, 34, 900); if (audioCtx && noiseBuf && masterGain && masterVol > 0) { const t = audioCtx.currentTime, s = audioCtx.createBufferSource(); s.buffer = noiseBuf; const g = audioCtx.createGain(); g.gain.setValueAtTime(0.22, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18); s.connect(g); g.connect(masterGain); s.start(t); s.stop(t + 0.19); } };
   const seCountdown = f => f ? tone(920, 0.24, 'triangle', 0.22, 1420) : tone(540, 0.11, 'sine', 0.15);
   const seKoBoom = () => { tone(140, 0.55, 'sawtooth', 0.32, 32); };
 
@@ -614,9 +634,11 @@
     if (currentStageNum < 3) { running = false; cancelAnimationFrame(rafId); hud.style.display = 'none'; openStageSelect(currentStageNum + 1); }
     else { endingActive = true; endingTimer = 0; endingStep = 0; endingLoops = 0; bannerTitle.textContent = 'Thank you for playing!'; bannerSub.textContent = 'ALL 3 STAGES CLEAR // ENDING LOOP 1/2'; banner.classList.add('active'); }
   }
+  let playerDmgFlash = 0;
   function applyDamage(target, dmg, label, col, sh = 6, hs = 0.04, sourceBall = null) {
     if (target === 'player') {
-      playerHp = Math.max(0, playerHp - dmg); seMiss(); setJudge(`${label} -${Math.round(dmg)}`, '#ff3355', '#ff2a85', sh, hs);
+      playerHp = Math.max(0, playerHp - dmg); playerDmgFlash = 0.55; seDamageHit();
+      setJudge(`${label} -${Math.round(dmg)}`, LINE_COLORS.playerDmg, LINE_COLORS.playerDmg, Math.max(sh, 10), Math.max(hs, 0.06));
       if (playerHp <= 0) { startKoCinematic(false, sourceBall); return true; }
     } else {
       enemyHp = Math.max(0, enemyHp - dmg); enemyHitFlash = 0.35; enemyTilt = (Math.random() < 0.5 ? -1 : 1) * 0.28;
@@ -652,20 +674,20 @@
       if (equipIdx === 0) {
         shieldStreak++; const healScale = shieldStreak === 1 ? 0.9 : (shieldStreak === 2 ? 0.5 : 0.25);
         playerHp = Math.min(PLAYER_MAX_HP, playerHp + Math.round(incomingSpec.missDmg * healScale));
-        seShieldDeflect(); setJudge(`LOB +${Math.round(incomingSpec.missDmg * healScale)}`, PULSE_COLORS.shield, PULSE_COLORS.shield, 5, 0.03);
-      } else if (waveOk) { shieldStreak = 0; seWaveFire(); setJudge('PARRY', PULSE_COLORS.wave, PULSE_COLORS.wave, 7, 0.04); }
+        seReflectShield(); setJudge(`LOB +${Math.round(incomingSpec.missDmg * healScale)}`, PULSE_COLORS.shield, PULSE_COLORS.shield, 5, 0.03);
+      } else if (waveOk) { shieldStreak = 0; seChargeShot(); setJudge('PARRY', PULSE_COLORS.wave, PULSE_COLORS.wave, 7, 0.04); }
       else { shieldStreak = 0; if (applyDamage('player', Math.round(incomingSpec.missDmg * 0.65), 'FAIL', '#ff3355', 9, 0.06, b)) return; }
     } else { shieldStreak = 0; if (equipIdx === 2 && applyDamage('player', Math.round(incomingSpec.missDmg * 0.2), 'GRAZE', '#94a3b8', 2, 0.01, b)) return; }
     const ramp = 1 + Math.min(0.45, rallyCount * 0.025);
     let outType = 'normal', outSpeed = PULSE_SPEC.normal.speed * ramp, outAtk = PULSE_SPEC.normal.atk, chargeReq = false, curve = 0;
     const outX = 0.25 + equipIdx * 0.25;
     if (!wasSpecial && equipIdx === 1 && waveOk) {
-      outType = 'wave'; outSpeed = PULSE_SPEC.wave.speed * Math.min(1.25, ramp); outAtk = waveEval.atk; chargeReq = true; seWaveFire();
+      outType = 'wave'; outSpeed = PULSE_SPEC.wave.speed * Math.min(1.25, ramp); outAtk = waveEval.atk; chargeReq = true; seChargeShot();
       waveBeams.push({ x1: W * 0.5, y1: hitY, x2: W * enemyX, y2: oppY, life: 0.36, maxLife: 0.36, col: waveEval.atk === 30 ? '#fff59d' : PULSE_COLORS.wave, width: waveEval.atk === 30 ? 32 : 20 });
       spawnSparks(W * 0.5, hitY, PULSE_COLORS.wave, 20); setJudge(waveEval.label, PULSE_COLORS.wave, PULSE_COLORS.wave, waveEval.atk === 30 ? 11 : 7, 0.04);
     } else if (!wasSpecial && equipIdx === 0) {
       outType = 'shield'; outSpeed = PULSE_SPEC.shield.speed; outAtk = PULSE_SPEC.shield.atk; chargeReq = true; curve = (Math.random() < 0.5 ? -1 : 1) * 0.46;
-      seShieldDeflect(); setJudge('LOB (6)', PULSE_COLORS.shield, PULSE_COLORS.shield, 5, 0.02);
+      seReflectShield(); setJudge('LOB (6)', PULSE_COLORS.shield, PULSE_COLORS.shield, 5, 0.02);
     } else { if (equipIdx === 1 && !waveOk) seFallback(); else seNormalShot(); setJudge('NORMAL (12)', PULSE_COLORS.normal); }
     Object.assign(b, { dir: -1, y: 0.92, type: outType, speed: outSpeed, atk: outAtk, chargeReq, curve, x: outX });
     peerNet.send({ type: 'rally_sync', seq: ++peerNet.seq, x: outX, ballType: outType, speed: outSpeed, atk: outAtk, chargeReq });
@@ -902,6 +924,23 @@
     if (shake > 0.2) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
     drawWorldBg(rawDt);
     if (flash > 0.02) { ctx.fillStyle = flashCol; ctx.globalAlpha = flash * 0.16; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+    if (playerDmgFlash > 0.01) {
+      playerDmgFlash = Math.max(0, playerDmgFlash - rawDt * 1.9);
+      ctx.save(); ctx.strokeStyle = LINE_COLORS.playerDmg; ctx.lineWidth = 14 * playerDmgFlash; ctx.globalAlpha = playerDmgFlash * 0.85;
+      ctx.strokeRect(0, 0, W, H); ctx.fillStyle = 'rgba(255,23,68,0.22)'; ctx.globalAlpha = playerDmgFlash * 0.55; ctx.fillRect(0, 0, W, H); ctx.restore();
+    }
+    // Judgment (reception) line & Damage boundary line
+    const jY = oppY + (hitY - oppY) * JUDGE_LINE_Y;
+    const dY = Math.min(H * 0.96, oppY + (hitY - oppY) * DAMAGE_LINE_Y);
+    ctx.save();
+    ctx.setLineDash([8, 6]); ctx.strokeStyle = caught ? LINE_COLORS.judgeReady : LINE_COLORS.judge; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(26, jY); ctx.lineTo(W - 26, jY); ctx.stroke();
+    ctx.setLineDash([]); ctx.strokeStyle = LINE_COLORS.damage; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(16, dY); ctx.lineTo(W - 16, dY); ctx.stroke();
+    ctx.font = '800 9px sans-serif'; ctx.textAlign = 'left';
+    ctx.fillStyle = caught ? LINE_COLORS.judgeReady : LINE_COLORS.judge; ctx.fillText('JUDGE LINE (RECEPTION)', 32, jY - 4);
+    ctx.fillStyle = LINE_COLORS.damage; ctx.fillText('DAMAGE LINE', 22, dY - 4);
+    ctx.restore();
     drawEnemyMecha(W * enemyX, oppY, 1, enemyTilt, enemyHitFlash);
     for (let i = waveBeams.length - 1; i >= 0; i--) { const bm = waveBeams[i]; bm.life -= rawDt; if (bm.life <= 0) { waveBeams.splice(i, 1); continue; } ctx.strokeStyle = bm.col; ctx.lineWidth = bm.width * (bm.life / bm.maxLife); ctx.beginPath(); ctx.moveTo(bm.x1, bm.y1); ctx.lineTo(bm.x2, bm.y2); ctx.stroke(); }
     for (let i = sparks.length - 1; i >= 0; i--) { const sp = sparks[i]; sp.life -= rawDt; if (sp.life <= 0) { sparks.splice(i, 1); continue; } sp.x += sp.vx * rawDt; sp.y += sp.vy * rawDt; ctx.fillStyle = sp.col; ctx.beginPath(); ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2); ctx.fill(); }
