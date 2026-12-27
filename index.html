@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Beat Shooter 2 v3.0.6 (Yoke Cockpit, 2-Stage Charge Gauge & Judge Tier)</title>
+<title>Beat Shooter 2 v3.0.7 (Yoke Cockpit, 2-Stage Charge Gauge & Judge Tier)</title>
 <style>
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #03050d; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; touch-action: none; color: #fff; }
@@ -21,11 +21,10 @@
   #topControls { position: absolute; top: calc(76px + env(safe-area-inset-top, 0px)); right: 14px; z-index: 4; display: none; gap: 6px; }
   .mini-btn { background: rgba(10,18,36,0.88); border: 1px solid rgba(148,163,184,0.38); color: #e2e8f0; font-size: 10px; font-weight: 800; padding: 4px 8px; border-radius: 4px; cursor: pointer; }
 
-  /* .screen (z-index: 10) より前面に出して曲選択画面でもスライドインを確実に表示 */
-  #bannerOverlay { position: absolute; inset: 0; display: none; flex-direction: column; justify-content: center; align-items: center; pointer-events: none; z-index: 20; background: rgba(3,5,13,0.62); text-align: center; gap: 8px; padding: 20px; }
+  #bannerOverlay { position: absolute; inset: 0; display: none; flex-direction: column; justify-content: center; align-items: center; pointer-events: none; z-index: 20; background: rgba(3,5,13,0.68); text-align: center; gap: 8px; padding: 20px; }
   #bannerOverlay.active { display: flex; }
   #bannerTitle { font-size: 36px; font-weight: 900; font-style: italic; letter-spacing: 2px; text-shadow: 0 0 24px rgba(0,229,255,0.65); transform: translateX(0); opacity: 1; }
-  #bannerTitle.slide-in { animation: slideInClear 0.52s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+  #bannerTitle.slide-in { animation: slideInClear 0.56s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
   @keyframes slideInClear { 0% { transform: translateX(95vw) scale(1.18); opacity: 0; } 65% { transform: translateX(-14px) scale(1.04); opacity: 1; } 100% { transform: translateX(0) scale(1); opacity: 1; } }
   #bannerOverlay.boss-alert { background: radial-gradient(circle, rgba(255,42,133,0.48), rgba(10,3,8,0.88)); }
   #bannerSub { font-size: 12px; font-weight: 800; color: #e2e8f0; letter-spacing: 1px; }
@@ -95,7 +94,7 @@
   <!-- TITLE -->
   <section id="titleScreen" class="screen active">
     <div class="title-hero">
-      <div class="catch">PULSE DUEL SIMULATION // v3.0.6</div>
+      <div class="catch">PULSE DUEL SIMULATION // v3.0.7</div>
       <div class="logo">BEAT SHOOTER 2</div>
       <div class="credits">制作／美理慈庵<br>企画／料理長K</div>
     </div>
@@ -218,7 +217,11 @@
     wave:   { atk: 30, missDmg: 30, speed: 1.44 },
     shield: { atk:  1, missDmg: 16, speed: 0.42 }
   };
+  // 判定ライン（0.74）より下からダメージゾーン（1.06）までの間のみ操作可能
   const JUDGE_LINE_Y = 0.74;
+  const JUST_MIN_Y = 0.74;
+  const JUST_MAX_Y = 0.93;
+  const GOOD_MAX_Y = 1.05;
   const DAMAGE_LINE_Y = 1.06;
   const LINE_COLORS = { judge: '#38bdf8', judgeReady: '#ffd54f', damage: '#ff2a55', playerDmg: '#ff1744' };
   const CHARGE_STAGE1_SEC = 0.36, CHARGE_STAGE2_SEC = 0.68, CHARGE_STAGE2_SLOW = 0.35, BURST_DMG = 30;
@@ -270,11 +273,11 @@
   ];
 
   const ALL_TRACKS = [...BASIC_TRACKS, ...BOSS_TRACKS];
-  const STORAGE_KEY = 'bs2_v306_unlocks';
+  const STORAGE_KEY = 'bs2_v307_unlocks';
 
   function loadUnlocks() {
     try {
-      const d = JSON.parse(localStorage.getItem(STORAGE_KEY) || localStorage.getItem('bs2_v305_unlocks') || localStorage.getItem('bs2_v304_unlocks') || '{}');
+      const d = JSON.parse(localStorage.getItem(STORAGE_KEY) || localStorage.getItem('bs2_v306_unlocks') || localStorage.getItem('bs2_v305_unlocks') || '{}');
       return {
         busterTrioCleared: Array.isArray(d.busterTrioCleared) ? d.busterTrioCleared : [],
         truecoreUnlocked: !!d.truecoreUnlocked,
@@ -288,7 +291,7 @@
 
   let currentStageNum = 1, selectedTrack = BASIC_TRACKS[0], gameMode = 'normal';
   let leftHanded = false, masterVol = 0.95, myReady = false, peerReady = false, peerRuleInfo = null;
-  let clearedInRun = [];
+  let clearedInRun = [], bannerTimer = null, bannerToken = 0;
 
   const screens = { title: document.getElementById('titleScreen'), select: document.getElementById('selectScreen'), net: document.getElementById('netScreen'), opt: document.getElementById('optScreen') };
   function showScreen(name) { Object.values(screens).forEach(s => s.classList.remove('active')); if (name && screens[name]) screens[name].classList.add('active'); refreshUnlockUI(); }
@@ -336,18 +339,25 @@
     peerNet.send({ type: 'ready_sync', ready: myReady, mode: gameMode, trackId: selectedTrack.id });
   }
 
-  function triggerSlideBanner(title, sub, isBoss, durationMs) {
-    banner.classList.toggle('boss-alert', !!isBoss);
+  function clearBanner() {
+    if (bannerTimer) { clearTimeout(bannerTimer); bannerTimer = null; }
+    banner.classList.remove('active');
+    banner.classList.remove('boss-alert');
     bannerTitle.classList.remove('slide-in');
-    void bannerTitle.offsetWidth; // reflow でアニメーションを確実に再発火
+  }
+
+  function triggerSlideBanner(title, sub, isBoss, durationMs) {
+    clearBanner();
+    const tok = ++bannerToken;
+    banner.classList.toggle('boss-alert', !!isBoss);
     bannerTitle.textContent = title;
     bannerSub.textContent = sub;
+    void bannerTitle.offsetWidth;
     bannerTitle.classList.add('slide-in');
     banner.classList.add('active');
-    setTimeout(() => {
-      banner.classList.remove('active');
-      banner.classList.remove('boss-alert');
-      bannerTitle.classList.remove('slide-in');
+    bannerTimer = setTimeout(() => {
+      if (tok !== bannerToken) return;
+      clearBanner();
     }, durationMs);
   }
 
@@ -360,7 +370,7 @@
     initAudio();
     if (isBoss) seBossWarning();
     else seStageIntro(stageNum);
-    triggerSlideBanner(title, sub, isBoss, isBoss ? 1550 : 1200);
+    triggerSlideBanner(title, sub, isBoss, isBoss ? 1750 : 1400);
   }
 
   function openStageSelect(stageNum, isRunStart = false) {
@@ -402,13 +412,7 @@
     });
   }
 
-  function startRunFromTitle(mode) {
-    stopSoundPreview();
-    gameMode = mode;
-    syncNetModeButtons();
-    openStageSelect(1, true);
-  }
-
+  function startRunFromTitle(mode) { stopSoundPreview(); gameMode = mode; syncNetModeButtons(); openStageSelect(1, true); }
   document.getElementById('startNormalRunBtn').onclick = () => startRunFromTitle('normal');
   document.getElementById('startBusterRunBtn').onclick = () => startRunFromTitle('buster');
   document.getElementById('netModeNormalBtn').onclick = () => setGameMode('normal');
@@ -464,18 +468,13 @@
       if (peerRuleInfo.mode && peerRuleInfo.mode !== gameMode) diffs.push(`MODE: ${peerRuleInfo.mode.toUpperCase()}`);
       if (peerRuleInfo.trackId && peerRuleInfo.trackId !== selectedTrack.id) diffs.push(`TRACK: ${peerRuleInfo.trackId}`);
       warnEl.textContent = diffs.length ? `設定差分あり（相手 ${diffs.join(' / ')}）` : 'ルール同期OK';
-    } else {
-      warnEl.textContent = '';
-    }
+    } else { warnEl.textContent = ''; }
   }
   function handlePeerData(msg) {
     if (!msg) return;
     if (msg.type === 'ready_sync') {
-      peerReady = !!msg.ready;
-      peerRuleInfo = { mode: msg.mode, trackId: msg.trackId };
-      if (myReady && peerReady) setNetStep(3);
-      updateNetSummary();
-      return;
+      peerReady = !!msg.ready; peerRuleInfo = { mode: msg.mode, trackId: msg.trackId };
+      if (myReady && peerReady) setNetStep(3); updateNetSummary(); return;
     }
     if (running && msg.type === 'rally_sync') {
       const seq = Number(msg.seq || 0);
@@ -487,8 +486,8 @@
       const safeSpeed = Math.max(0.25, Math.min(2.2, Number(msg.speed) || PULSE_SPEC[safeType].speed));
       const safeAtk = Math.max(1, Math.min(80, Number(msg.atk) || PULSE_SPEC[safeType].atk));
       b.dir = 1; b.x = 1 - Math.max(0.15, Math.min(0.85, Number(msg.x ?? 0.5))); b.y = 0.10;
-      b.type = safeType; b.speed = safeSpeed; b.atk = safeAtk;
-      b.chargeReq = !!msg.chargeReq; b.curve = 0; b.caught = false; b.trail = []; rallyCount++; setJudge('PEER RETURN', '#00e5ff'); updateHud();
+      b.type = safeType; b.speed = safeSpeed; b.atk = safeAtk; b.chargeReq = !!msg.chargeReq;
+      b.curve = 0; b.caught = false; b.trail = []; rallyCount++; setJudge('PEER RETURN', '#00e5ff'); updateHud();
     }
   }
   document.getElementById('copyIdBtn').onclick = () => { const v = document.getElementById('roomCode').value.trim(); if (navigator.clipboard && v) navigator.clipboard.writeText(v).catch(() => {}); setNetStatus(`ID「${v}」をコピーしました`); };
@@ -497,7 +496,7 @@
   document.getElementById('readyToggleBtn').onclick = () => { myReady = !myReady; setNetStep(myReady ? 3 : 2); updateNetSummary(); peerNet.send({ type: 'ready_sync', ready: myReady, mode: gameMode, trackId: selectedTrack.id }); };
   document.getElementById('netStartBtn').onclick = () => { startStageMatch(); };
 
-  // --- Audio (AudioContext scheduled & de-clicked) ---
+  // --- Audio (Enhanced Synth + Sub + Stereo Pan) ---
   let audioCtx = null, noiseBuf = null, masterGain = null, bgmTimer = 0, bgmStep = 0;
   let endingActive = false, endingTimer = 0, endingStep = 0, endingLoops = 0;
   let previewRemix = false, previewLoop = true, previewAll = false, previewTimer = null, previewStep = 0;
@@ -513,7 +512,16 @@
     }
     if (audioCtx.state === 'suspended') audioCtx.resume();
   }
-  function toneAt(offsetSec, freq, dur, type = 'triangle', vol = 0.13, slideTo = 0, cutoff = 0) {
+  function connectPan(node, pan = 0) {
+    if (audioCtx && typeof audioCtx.createStereoPanner === 'function') {
+      const p = audioCtx.createStereoPanner();
+      p.pan.setValueAtTime(Math.max(-0.85, Math.min(0.85, pan)), audioCtx.currentTime);
+      node.connect(p); p.connect(masterGain);
+    } else {
+      node.connect(masterGain);
+    }
+  }
+  function toneAt(offsetSec, freq, dur, type = 'triangle', vol = 0.13, slideTo = 0, cutoff = 0, pan = 0) {
     if (!audioCtx || !masterGain || masterVol <= 0) return;
     const t = audioCtx.currentTime + Math.max(0, offsetSec);
     const o = audioCtx.createOscillator(), g = audioCtx.createGain();
@@ -522,25 +530,27 @@
     g.gain.setValueAtTime(0.0001, t);
     g.gain.linearRampToValueAtTime(vol, t + 0.005);
     g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    if (cutoff) { const f = audioCtx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(cutoff, t); o.connect(f); f.connect(g); } else o.connect(g);
-    g.connect(masterGain); o.start(t); o.stop(t + dur + 0.02);
+    let tail = o;
+    if (cutoff) { const f = audioCtx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(cutoff, t); f.Q.setValueAtTime(type === 'sawtooth' ? 2.4 : 0.9, t); tail.connect(f); tail = f; }
+    tail.connect(g); connectPan(g, pan);
+    o.start(t); o.stop(t + dur + 0.02);
   }
-  function tone(freq, dur, type = 'triangle', vol = 0.13, slideTo = 0, cutoff = 0) {
-    toneAt(0, freq, dur, type, vol, slideTo, cutoff);
+  function tone(freq, dur, type = 'triangle', vol = 0.13, slideTo = 0, cutoff = 0, pan = 0) {
+    toneAt(0, freq, dur, type, vol, slideTo, cutoff, pan);
   }
-  function drumKick(vol = 0.28) {
+  function drumKick(vol = 0.28, offsetSec = 0) {
     if (!audioCtx || !masterGain || masterVol <= 0) return;
-    const t = audioCtx.currentTime, o = audioCtx.createOscillator(), g = audioCtx.createGain();
-    o.frequency.setValueAtTime(160, t); o.frequency.exponentialRampToValueAtTime(34, t + 0.12);
+    const t = audioCtx.currentTime + Math.max(0, offsetSec), o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.frequency.setValueAtTime(165, t); o.frequency.exponentialRampToValueAtTime(34, t + 0.12);
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.004); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
     o.connect(g); g.connect(masterGain); o.start(t); o.stop(t + 0.17);
   }
-  function drumSnare(vol = 0.13, cutoff = 1800) {
+  function drumSnare(vol = 0.13, cutoff = 1800, offsetSec = 0) {
     if (!audioCtx || !noiseBuf || !masterGain || masterVol <= 0) return;
-    const t = audioCtx.currentTime, s = audioCtx.createBufferSource(); s.buffer = noiseBuf;
+    const t = audioCtx.currentTime + Math.max(0, offsetSec), s = audioCtx.createBufferSource(); s.buffer = noiseBuf;
     const bp = audioCtx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(cutoff, t);
     const g = audioCtx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.003); g.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
-    s.connect(bp); bp.connect(g); g.connect(masterGain); s.start(t); s.stop(t + 0.12);
+    s.connect(bp); bp.connect(g); connectPan(g, 0.08); s.start(t); s.stop(t + 0.12);
   }
   function seLowFieldNoise() {
     toneAt(0, 62, 0.45, 'sawtooth', 0.22, 34, 240);
@@ -551,51 +561,55 @@
       s.connect(lp); lp.connect(g); g.connect(masterGain); s.start(t); s.stop(t + 0.44);
     }
   }
-  function seHiHatTick(accent = false) {
+  function seHiHatTick(accent = false, offsetSec = 0, pan = 0) {
     if (!audioCtx || !noiseBuf || !masterGain || masterVol <= 0) return;
-    const t = audioCtx.currentTime, s = audioCtx.createBufferSource(); s.buffer = noiseBuf;
-    const hp = audioCtx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.setValueAtTime(accent ? 7800 : 6200, t);
-    const g = audioCtx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(accent ? 0.14 : 0.09, t + 0.002); g.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
-    s.connect(hp); hp.connect(g); g.connect(masterGain); s.start(t); s.stop(t + 0.06);
+    const t = audioCtx.currentTime + Math.max(0, offsetSec), s = audioCtx.createBufferSource(); s.buffer = noiseBuf;
+    const hp = audioCtx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.setValueAtTime(accent ? 8200 : 6500, t);
+    const g = audioCtx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(accent ? 0.13 : 0.075, t + 0.002); g.gain.exponentialRampToValueAtTime(0.001, t + (accent ? 0.09 : 0.045));
+    s.connect(hp); hp.connect(g); connectPan(g, pan); s.start(t); s.stop(t + 0.10);
   }
-  function playTrackStep(tr, isRemix, step) {
+  function scheduleBgmStep(tr, isRemix, step, offsetSec = 0) {
     const rhythm = isRemix ? tr.rhythmRemix : tr.rhythmNorm, synth = isRemix ? tr.synthRemix : tr.synthNorm;
-    const bar = Math.floor(step / 16);
-    const phrase = bar % 8;
+    const bar = Math.floor(step / 16), phrase = bar % 8;
     const rootShifts = [1.0, 1.0, 1.25, 1.12246, 0.8909, 1.0, 1.3348, 1.12246];
     const root = tr.bass[Math.floor(step / 4) % tr.bass.length] * rootShifts[phrase];
     const arp = tr.arp[(step + (phrase % 3) * 2) % tr.arp.length] * (phrase >= 4 ? 1.12246 : 1.0);
-    const swing = (rhythm === 'jazzfunk' || rhythm === 'funk') && step % 2 === 1, noteFreq = swing ? arp * 1.015 : arp;
-    const gate = Math.max(0.05, Math.min(0.11, (60 / tr.bpm) / 5));
-    if (rhythm === 'break') {
-      if (step % 8 === 0 || step % 16 === 6 || step % 16 === 11) drumKick(0.26);
-      if (step % 8 === 4 || step % 16 === 14) drumSnare(0.14, 2400);
-      if (step % 2 === 0) tone(root, gate, 'sawtooth', 0.10, 0, 1600);
+    const gate = Math.max(0.055, Math.min(0.125, (60 / tr.bpm) / 4.5));
+    const cutoffBoost = 1600 + ((step % 16) / 16) * (isRemix ? 2800 : 1600);
+
+    // Drums
+    if (rhythm === 'break' || rhythm === 'breakcore') {
+      if (step % 8 === 0 || step % 16 === 6 || step % 16 === 11) drumKick(0.27, offsetSec);
+      if (step % 8 === 4 || (isRemix && step % 16 === 14)) drumSnare(0.15, 2600, offsetSec);
     } else if (rhythm === 'dubstep') {
-      if (step % 8 === 0) drumKick(0.30);
-      if (step % 8 === 4) drumSnare(0.18, 1200);
-      if (step % 2 === 0) tone(root * (1 + Math.sin(step) * 0.08), gate * 1.1, 'sawtooth', 0.11, 0, 720);
-    } else if (rhythm === 'jazzfunk') {
-      if (step % 4 === 0 || step % 16 === 10) drumKick(0.22);
-      if (step % 8 === 4) drumSnare(0.11, 2600);
-      if (step % 2 === 0) tone(root * (step % 4 === 0 ? 1 : 1.5), gate, 'triangle', 0.11, 0, 1700);
-    } else if (rhythm === 'dnb' || rhythm === 'breakcore') {
-      if (step % 8 === 0 || step % 16 === 10) drumKick(0.25);
-      if (step % 8 === 4 || (rhythm === 'breakcore' && step % 16 === 14)) drumSnare(0.14, 2800);
-      if (step % 2 === 0) tone(root, gate, synth === 'fm' ? 'sine' : 'sawtooth', 0.10, 0, 2200);
+      if (step % 8 === 0) drumKick(0.30, offsetSec);
+      if (step % 8 === 4) drumSnare(0.18, 1250, offsetSec);
     } else if (rhythm === 'march' || rhythm === 'metal') {
-      if (step % 4 === 0) drumKick(0.27);
-      if (step % 4 === 2) drumSnare(0.13, 1700);
-      if (step % 2 === 0) tone(root * (step % 4 === 2 && rhythm === 'metal' ? 2 : 1), gate, 'square', 0.08, 0, 1900);
+      if (step % 4 === 0) drumKick(0.28, offsetSec);
+      if (step % 4 === 2) drumSnare(0.14, 1800, offsetSec);
     } else {
-      if (step % 4 === 0) drumKick(0.25);
-      if (step % 8 === 4) drumSnare(0.11, 2100);
-      if (step % 2 === 0) tone(root, gate, synth === 'pulse' ? 'square' : 'sawtooth', 0.09, 0, 1500);
+      if (step % 4 === 0 || (isRemix && step % 16 === 10)) drumKick(0.25, offsetSec);
+      if (step % 8 === 4) drumSnare(0.12, 2200, offsetSec);
     }
-    if (step % 2 === 0 && (rhythm === 'jazzfunk' || rhythm === 'funk' || isRemix)) {
-      tone(noteFreq * (step % 4 === 2 ? 1.25 : 1.0), gate * 0.9, synth === 'square' || synth === 'digirock' ? 'square' : 'triangle', 0.075, 0, 3800);
-    } else if (step % 4 === 0 || (rhythm === 'chaos' && step % 2 === 0)) {
-      tone(noteFreq, gate * 0.85, synth === 'square' || synth === 'digirock' ? 'square' : 'triangle', 0.065, 0, 3200);
+    // Hi-hats
+    if (step % 2 === 0 || isRemix) {
+      const openHat = (step % 8 === 6) && isRemix;
+      seHiHatTick(openHat || step % 4 === 2, offsetSec, step % 4 === 2 ? 0.35 : -0.35);
+    }
+    // Sub bass + Synth bass
+    if (step % 2 === 0) {
+      toneAt(offsetSec, root * 0.5, gate * 1.4, 'sine', 0.14, 0, 220, 0);
+      toneAt(offsetSec, root, gate, synth === 'square' || synth === 'digirock' ? 'sawtooth' : 'triangle', 0.095, 0, cutoffBoost, -0.12);
+    }
+    // Lead / Arp with stereo pan & octave layer on REMIX
+    if (step % 2 === 0 && (isRemix || rhythm === 'jazzfunk' || rhythm === 'funk')) {
+      const pan = (step % 4 === 0) ? -0.42 : 0.42;
+      toneAt(offsetSec, arp, gate * 0.9, synth === 'fm' ? 'sine' : 'square', 0.068, 0, cutoffBoost + 1400, pan);
+      if (isRemix && step % 4 === 0) {
+        toneAt(offsetSec, arp * 1.5, gate * 0.65, 'triangle', 0.04, 0, 4600, -pan);
+      }
+    } else if (step % 4 === 0) {
+      toneAt(offsetSec, arp, gate * 0.9, 'triangle', 0.068, 0, 3400, 0.28);
     }
   }
   const seCatch = () => tone(520, 0.06, 'sine', 0.12, 740);
@@ -604,9 +618,8 @@
     toneAt(0.025, 940, 0.18, 'triangle', 0.12, 2820);
   };
   const seCharging = (s2, p) => {
-    if (!s2) {
-      toneAt(0, 260 + p * 280, 0.048, 'sawtooth', 0.065, 320 + p * 340, 2200);
-    } else {
+    if (!s2) toneAt(0, 260 + p * 280, 0.048, 'sawtooth', 0.065, 320 + p * 340, 2200);
+    else {
       const f = 440 * Math.pow(2, p * 2.15);
       toneAt(0, f, 0.042, 'square', 0.075 + p * 0.045, f * 1.18, 5200);
       toneAt(0, f * 0.5, 0.038, 'sawtooth', 0.055, f * 0.6);
@@ -621,12 +634,6 @@
     toneAt(0, 1480, 0.09, 'sawtooth', 0.30, 88, 4200);
     toneAt(0.02, 420, 0.42, 'square', 0.28, 32, 1600);
     toneAt(0, 140, 0.48, 'sawtooth', 0.34, 24, 480);
-    if (audioCtx && noiseBuf && masterGain && masterVol > 0) {
-      const t = audioCtx.currentTime, s = audioCtx.createBufferSource(); s.buffer = noiseBuf;
-      const lp = audioCtx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(2200, t); lp.frequency.exponentialRampToValueAtTime(240, t + 0.36);
-      const g = audioCtx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.32, t + 0.004); g.gain.exponentialRampToValueAtTime(0.001, t + 0.38);
-      s.connect(lp); lp.connect(g); g.connect(masterGain); s.start(t); s.stop(t + 0.40);
-    }
   };
   const seChargeShot = () => { toneAt(0, 220, 0.28, 'sawtooth', 0.25, 1480, 4200); toneAt(0.02, 660, 0.22, 'square', 0.14, 1760); };
   const seReflectShield = () => {
@@ -645,12 +652,6 @@
   const seDamageHit = () => {
     toneAt(0, 92, 0.42, 'sawtooth', 0.38, 26, 520);
     toneAt(0, 58, 0.38, 'square', 0.24, 22, 280);
-    if (audioCtx && noiseBuf && masterGain && masterVol > 0) {
-      const t = audioCtx.currentTime, s = audioCtx.createBufferSource(); s.buffer = noiseBuf;
-      const lp = audioCtx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(950, t);
-      const g = audioCtx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.30, t + 0.005); g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
-      s.connect(lp); lp.connect(g); g.connect(masterGain); s.start(t); s.stop(t + 0.25);
-    }
   };
   const seKoBoom = () => { tone(140, 0.52, 'sawtooth', 0.30, 32); };
   const seCriticalFinish = () => {
@@ -659,10 +660,10 @@
     toneAt(0.16, 110, 0.55, 'sawtooth', 0.32, 28);
   };
   const seStageClearFanfare = () => {
-    toneAt(0, 523.25, 0.14, 'triangle', 0.18, 0, 2600);
-    toneAt(0.10, 659.25, 0.14, 'triangle', 0.18, 0, 2800);
-    toneAt(0.20, 783.99, 0.16, 'triangle', 0.20, 0, 3200);
-    toneAt(0.32, 1046.5, 0.34, 'sine', 0.22, 0, 4000);
+    toneAt(0, 523.25, 0.16, 'triangle', 0.18, 0, 2600);
+    toneAt(0.12, 659.25, 0.16, 'triangle', 0.18, 0, 2800);
+    toneAt(0.24, 783.99, 0.18, 'triangle', 0.20, 0, 3200);
+    toneAt(0.38, 1046.5, 0.42, 'sine', 0.22, 0, 4000);
   };
   const seStageIntro = (stageNum) => {
     const base = stageNum === 1 ? 440 : 523.25;
@@ -690,17 +691,7 @@
     while (bgmNextAudioTime <= now + lookahead && guard++ < 8) {
       const offset = Math.max(0, bgmNextAudioTime - now);
       const st = bgmStep++;
-      const rhythm = isRemix ? selectedTrack.rhythmRemix : selectedTrack.rhythmNorm;
-      const bar = Math.floor(st / 16), phrase = bar % 8;
-      const rootShifts = [1.0, 1.0, 1.25, 1.12246, 0.8909, 1.0, 1.3348, 1.12246];
-      const root = selectedTrack.bass[Math.floor(st / 4) % selectedTrack.bass.length] * rootShifts[phrase];
-      const arp = selectedTrack.arp[(st + (phrase % 3) * 2) % selectedTrack.arp.length] * (phrase >= 4 ? 1.12246 : 1.0);
-      const gate = Math.max(0.05, Math.min(0.11, (60 / selectedTrack.bpm) / 5));
-      if (st % 8 === 0) toneAt(offset, 150, 0.11, 'sine', 0.22, 36);
-      if (st % 8 === 4) toneAt(offset, 1800, 0.07, 'triangle', 0.08, 420, 2600);
-      if (st % 2 === 0) toneAt(offset, root, gate, rhythm === 'march' || rhythm === 'metal' ? 'square' : 'sawtooth', 0.085, 0, 1900);
-      if (st % 4 === 0 || (isRemix && st % 2 === 0)) toneAt(offset, arp, gate * 0.85, isRemix ? 'square' : 'triangle', 0.06, 0, 3400);
-      if (st % 128 >= 126) seHiHatTick(st % 128 === 127);
+      scheduleBgmStep(selectedTrack, isRemix, st, offset);
       bgmNextAudioTime += stepSec;
     }
     bgmTimer = (bgmTimer + dt) % stepSec;
@@ -714,7 +705,7 @@
       endingStep++;
       if (endingStep >= ENDING_MELODY.length) {
         endingStep = 0; endingLoops++;
-        if (endingLoops >= 2) { endingActive = false; running = false; cancelAnimationFrame(rafId); banner.classList.remove('active'); hud.style.display = 'none'; topControls.style.display = 'none'; showScreen('title'); }
+        if (endingLoops >= 2) { endingActive = false; running = false; cancelAnimationFrame(rafId); clearBanner(); hud.style.display = 'none'; topControls.style.display = 'none'; showScreen('title'); }
       }
     }
   }
@@ -762,7 +753,7 @@
       const tr = ALL_TRACKS[idx] || ALL_TRACKS[0];
       const stepSec = (60 / (tr.bpm * (previewRemix ? 1.06 : 1))) / 4;
       const tick = () => {
-        playTrackStep(tr, previewRemix, previewStep++);
+        scheduleBgmStep(tr, previewRemix, previewStep++, 0);
         if (previewStep >= 128) {
           if (previewAll) {
             const nextIdx = idx + 1;
@@ -821,7 +812,7 @@
 
   document.getElementById('flipLayoutBtn').onclick = () => { leftHanded = !leftHanded; };
   document.getElementById('assistBtn').onclick = () => { chargeAssist = !chargeAssist; document.getElementById('assistBtn').textContent = chargeAssist ? 'AST:ON' : 'AST:OFF'; setJudge(chargeAssist ? 'ASSIST ON' : 'ASSIST OFF', '#38bdf8'); };
-  document.getElementById('retreatBtn').onclick = () => { if (koSeq || endingActive) return; matchToken++; running = false; countdownActive = false; banner.classList.remove('active'); cancelAnimationFrame(rafId); hud.style.display = 'none'; topControls.style.display = 'none'; showScreen('title'); };
+  document.getElementById('retreatBtn').onclick = () => { if (koSeq || endingActive) return; matchToken++; clearBanner(); running = false; countdownActive = false; cancelAnimationFrame(rafId); hud.style.display = 'none'; topControls.style.display = 'none'; showScreen('title'); };
   const slotToEquip = s => leftHanded ? 2 - s : s;
 
   function resetBalls() {
@@ -859,28 +850,29 @@
   }
   function setJudge(txt, col, fCol = col, sh = 0, hs = 0) { judgeLabel = txt; judgeCol = col; flash = 0.65; flashCol = fCol; shake = Math.max(shake, sh); hitStop = Math.max(hitStop, hs); updateHud(); }
 
-  // 判定ライン評価：JUST（ビタ押し）/ GOOD（半分以上〜ダメージライン手前）/ MISS（半分未満＝空振り直撃）
+  // 判定ライン（0.74）より下〜ダメージゾーン（1.06）手前のみ操作可能、JUSTは前後猶予（0.74〜0.93）
   function evaluateJudgeLine(b) {
-    if (!b) return { grade: 'miss', label: 'MISS' };
-    if (b.y < 0.48) return { grade: 'miss', label: 'MISS' };
-    const dist = Math.abs(b.y - JUDGE_LINE_Y);
-    if (dist <= 0.11) return { grade: 'just', label: 'JUST' };
-    if (b.y <= 1.03) return { grade: 'good', label: 'GOOD' };
+    if (!b || b.y < JUST_MIN_Y) return { grade: 'early', label: 'OUTSIDE' };
+    if (b.y <= JUST_MAX_Y) return { grade: 'just', label: 'JUST' };
+    if (b.y <= GOOD_MAX_Y) return { grade: 'good', label: 'GOOD' };
     return { grade: 'miss', label: 'MISS' };
   }
 
   function playCutin(token, title, sub, ms, cb) {
     if (!running || token !== matchToken) return;
+    clearBanner();
+    const tok = ++bannerToken;
     bannerTitle.textContent = title; bannerSub.textContent = sub; banner.classList.add('active');
-    setTimeout(() => {
+    bannerTimer = setTimeout(() => {
+      if (tok !== bannerToken) return;
+      clearBanner();
       if (!running || token !== matchToken) return;
-      banner.classList.remove('active');
       cb();
     }, ms);
   }
 
   function startStageMatch() {
-    initAudio(); stopSoundPreview(); Object.values(screens).forEach(s => s.classList.remove('active'));
+    initAudio(); stopSoundPreview(); clearBanner(); Object.values(screens).forEach(s => s.classList.remove('active'));
     const token = ++matchToken;
     playerHp = PLAYER_MAX_HP; enemyHp = ENEMY_MAX_HP; rallyCount = 0; shieldStreak = 0; superGauge = 0; bgmTimer = 0; bgmStep = 0;
     endingActive = false; endingTimer = 0; endingStep = 0; endingLoops = 0;
@@ -891,10 +883,9 @@
 
     seLowFieldNoise();
     toneAt(0, 42, 1.85, 'sine', 0.24, 62, 180);
-    bannerTitle.classList.remove('slide-in');
-    playCutin(token, 'Battle Dimension', `STAGE ${currentStageNum} / 3 // ${selectedTrack.name}`, 2000, () => {
+    playCutin(token, 'Battle Dimension', `STAGE ${currentStageNum} / 3 // ${selectedTrack.name}`, 1900, () => {
       seStandbyReady();
-      playCutin(token, 'ready?', gameMode === 'buster' ? `BUSTER // ${selectedTrack.genreRemix}` : selectedTrack.genreNorm, 2000, () => {
+      playCutin(token, 'ready?', gameMode === 'buster' ? `BUSTER // ${selectedTrack.genreRemix}` : selectedTrack.genreNorm, 1800, () => {
         const beatMs = (60 / (selectedTrack.bpm * (gameMode === 'buster' ? 1.06 : 1.0))) * 1000;
         let beat = 0;
         banner.classList.add('active');
@@ -905,11 +896,11 @@
           bannerSub.textContent = beat === 4 ? 'DROP SYNC' : 'HI-HAT COUNT';
           seHiHatTick(beat === 4);
           if (beat < 4) {
-            setTimeout(tickBeat, beatMs);
+            bannerTimer = setTimeout(tickBeat, beatMs);
           } else {
-            setTimeout(() => {
+            bannerTimer = setTimeout(() => {
               if (!running || token !== matchToken) return;
-              banner.classList.remove('active');
+              clearBanner();
               resetBgmClock();
               countdownActive = false;
               setJudge('ENGAGED', selectedTrack.theme);
@@ -933,13 +924,12 @@
   }
   function startKoCinematic(win, lastBall) {
     const isCritical = !!(win && lastBall && lastBall.type === 'wave');
-    // 音ダブり防止：勝利クリティカルは seCriticalFinish のみ、それ以外は seKoBoom のみ
     if (isCritical) seCriticalFinish();
     else seKoBoom();
     if (win) applyModeUnlockOnWin();
     const shardCount = isCritical ? 40 : 24;
     const shards = Array.from({ length: shardCount }, () => { const a = Math.random() * Math.PI * 2, sp = (isCritical ? 120 : 60) + Math.random() * 240; return { x: 0, y: 0, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 12, sz: 4 + Math.random() * 10, col: isCritical ? (Math.random() < 0.5 ? '#ffd54f' : '#ffffff') : (win ? selectedTrack.theme : '#ff2a85') }; });
-    koSeq = { timer: 0, duration: isCritical ? 1.85 : 1.35, win, isCritical, shards }; topControls.style.display = 'none';
+    koSeq = { timer: 0, duration: isCritical ? 2.0 : 1.5, win, isCritical, shards }; topControls.style.display = 'none';
   }
   function afterKoSequence(koInfo) {
     const win = typeof koInfo === 'object' ? koInfo.win : koInfo;
@@ -949,18 +939,16 @@
     if (!win) {
       running = false; cancelAnimationFrame(rafId);
       clearedInRun = [];
-      bannerTitle.textContent = 'GAME OVER'; bannerSub.textContent = 'ENERGY DEPLETED'; banner.classList.add('active');
-      setTimeout(() => { banner.classList.remove('active'); hud.style.display = 'none'; showScreen('title'); }, 1500);
+      playCutin(token, 'GAME OVER', 'ENERGY DEPLETED', 1800, () => { clearBanner(); hud.style.display = 'none'; showScreen('title'); });
       return;
     }
     if (!clearedInRun.includes(selectedTrack.id)) clearedInRun.push(selectedTrack.id);
-    // 撃破音の余韻とステージクリアファンファーレが被らないよう 180ms ずらす
-    setTimeout(() => {
+    // 撃破音の余韻とステージクリアファンファーレを完全に分離（360msクールダウン）
+    bannerTimer = setTimeout(() => {
       if (!running || token !== matchToken) return;
       seStageClearFanfare();
       bannerTitle.classList.add('slide-in');
-      playCutin(token, 'Stage clear！', isCritical ? 'CRITICAL K.O.!!' : `${selectedTrack.name} DOWN`, 1850, () => {
-        bannerTitle.classList.remove('slide-in');
+      playCutin(token, 'Stage clear！', isCritical ? 'CRITICAL K.O.!!' : `${selectedTrack.name} DOWN`, 2750, () => {
         if (currentStageNum < 3) {
           const nextStage = currentStageNum + 1;
           running = false; cancelAnimationFrame(rafId); hud.style.display = 'none'; openStageSelect(nextStage, false);
@@ -969,7 +957,7 @@
           bannerTitle.textContent = 'Thank you for playing!'; bannerSub.textContent = 'ALL 3 STAGES CLEAR // ENDING LOOP 1/2'; banner.classList.add('active');
         }
       });
-    }, 180);
+    }, 360);
   }
   let playerDmgFlash = 0;
   function applyDamage(target, dmg, label, col, sh = 6, hs = 0.04, sourceBall = null) {
@@ -984,24 +972,22 @@
     }
     return false;
   }
+  // 判定ライン（JUDGE_LINE_Y = 0.74）より下のゾーンにあるパルスのみ対象
   function getPriorityIncomingIndex() {
     let bestIdx = -1, bestY = -1;
-    for (let i = 0; i < balls.length; i++) { const b = balls[i]; if (b.dir === 1 && b.y >= 0.45 && b.y <= 1.12 && b.y > bestY) { bestY = b.y; bestIdx = i; } }
+    for (let i = 0; i < balls.length; i++) {
+      const b = balls[i];
+      if (b.dir === 1 && b.y >= JUDGE_LINE_Y && b.y <= 1.12 && b.y > bestY) { bestY = b.y; bestIdx = i; }
+    }
     return bestIdx;
   }
   const getCaughtBall = () => balls.find(b => b.caught) || null;
 
-  // 赤ゲージ中ならどこでリリースしても発動（威力はキャッチ時の判定に依存）
   function evalWaveCharge(tSec, catchGrade = 'good') {
     const isRed = tSec >= CHARGE_STAGE1_SEC;
     if (!isRed) return { ok: false, atk: 12, tier: 'YELLOW', label: 'FALLBACK (12)' };
     const isJust = catchGrade === 'just';
-    return {
-      ok: true,
-      atk: isJust ? 30 : 22,
-      tier: isJust ? 'RED JUST' : 'RED GOOD',
-      label: isJust ? 'WAVE JUST (30)' : 'WAVE GOOD (22)'
-    };
+    return { ok: true, atk: isJust ? 30 : 22, tier: isJust ? 'RED JUST' : 'RED GOOD', label: isJust ? 'WAVE JUST (30)' : 'WAVE GOOD (22)' };
   }
   function triggerChargeBurst(b) {
     b.caught = false; held = [false, false, false]; activePointer = null; standbyNotified = false;
@@ -1019,7 +1005,6 @@
     const grade = b.catchGrade || evaluateJudgeLine(b).grade;
     const isJust = grade === 'just';
     const judgeMult = isJust ? 1.25 : 0.92;
-    const inJudgeZone = b.y >= 0.48 && b.y <= 1.03;
 
     if (b.chargeReq || equipIdx === 0) {
       if (equipIdx === 0) {
@@ -1060,10 +1045,10 @@
       addSuperGauge(isJust ? 14 : 8);
       if (equipIdx === 1 && !canUseChargeShot()) setJudge(`SP LOCKED -> ${isJust ? 'JUST' : 'GOOD'} (${outAtk})`, '#94a3b8');
       else if (equipIdx === 1 && !waveOk) seFallback();
-      else setJudge(inJudgeZone ? `${isJust ? 'JUST' : 'GOOD'} RETURN (${outAtk})` : `EARLY (${outAtk})`, PULSE_COLORS.normal);
+      else setJudge(`${isJust ? 'JUST' : 'GOOD'} RETURN (${outAtk})`, PULSE_COLORS.normal);
       seNormalShot();
     }
-    const startY = inJudgeZone ? Math.min(0.84, b.y) : 0.86;
+    const startY = Math.min(0.84, Math.max(JUDGE_LINE_Y, b.y));
     Object.assign(b, { dir: -1, y: startY, type: outType, speed: outSpeed, atk: outAtk, chargeReq, curve, x: outX, catchGrade: 'good' });
     peerNet.send({ type: 'rally_sync', seq: ++peerNet.seq, ballIdx: b.id || 0, x: outX, ballType: outType, speed: outSpeed, atk: outAtk, chargeReq });
     updateHud();
@@ -1099,6 +1084,9 @@
       b.catchGrade = ev.grade;
       if (equipIdx === 1) { b.caught = true; seCatch(); setJudge(`CATCH ${ev.label}`, PULSE_COLORS.wave); }
       else launchBall(b, equipIdx === 0 ? 0 : 2, null);
+    } else {
+      // 判定ラインより上にパルスがある間はキャッチ・打ち返し不可
+      setJudge('WAIT JUDGE LINE', '#64748b');
     }
   }, { passive: false });
   canvas.addEventListener('pointermove', e => {
@@ -1343,14 +1331,18 @@
       ctx.strokeRect(0, 0, W, H); ctx.fillStyle = 'rgba(255,23,68,0.22)'; ctx.globalAlpha = playerDmgFlash * 0.55; ctx.fillRect(0, 0, W, H); ctx.restore();
     }
     const jY = oppY + (hitY - oppY) * JUDGE_LINE_Y;
+    const justEndY = oppY + (hitY - oppY) * JUST_MAX_Y;
     const dY = Math.min(H * 0.96, oppY + (hitY - oppY) * DAMAGE_LINE_Y);
     ctx.save();
-    ctx.setLineDash([8, 6]); ctx.strokeStyle = caught ? LINE_COLORS.judgeReady : LINE_COLORS.judge; ctx.lineWidth = 2;
+    // JUST帯のうっすらハイライト（判定ライン〜ダメージ手前）
+    ctx.fillStyle = 'rgba(255,213,79,0.08)';
+    ctx.fillRect(26, jY, W - 52, Math.max(4, justEndY - jY));
+    ctx.setLineDash([8, 6]); ctx.strokeStyle = caught ? LINE_COLORS.judgeReady : LINE_COLORS.judge; ctx.lineWidth = 2.2;
     ctx.beginPath(); ctx.moveTo(26, jY); ctx.lineTo(W - 26, jY); ctx.stroke();
     ctx.setLineDash([]); ctx.strokeStyle = LINE_COLORS.damage; ctx.lineWidth = 2.4;
     ctx.beginPath(); ctx.moveTo(16, dY); ctx.lineTo(W - 16, dY); ctx.stroke();
     ctx.font = '800 9px sans-serif'; ctx.textAlign = 'left';
-    ctx.fillStyle = caught ? LINE_COLORS.judgeReady : LINE_COLORS.judge; ctx.fillText('JUDGE LINE (JUST / GOOD)', 32, jY - 4);
+    ctx.fillStyle = caught ? LINE_COLORS.judgeReady : LINE_COLORS.judge; ctx.fillText('JUDGE LINE (JUST BAND / GOOD)', 32, jY - 4);
     ctx.fillStyle = LINE_COLORS.damage; ctx.fillText('DAMAGE LINE', 22, dY - 4);
     ctx.restore();
     drawEnemyMecha(W * enemyX, oppY, 1, enemyTilt, enemyHitFlash);
