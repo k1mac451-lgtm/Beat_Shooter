@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Beat Shooter 2 v3.1.0 (Hard Survival & WAVE Fix)</title>
+<title>Beat Shooter 2 v3.2.2 (Suite BGM & Hard Edition)</title>
 <style>
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #03050d; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; touch-action: none; color: #fff; }
@@ -97,7 +97,7 @@
   <!-- TITLE -->
   <section id="titleScreen" class="screen active">
     <div class="title-hero">
-      <div class="catch">PULSE DUEL SIMULATION // v3.1.0</div>
+      <div class="catch">PULSE DUEL SIMULATION // v3.2.2</div>
       <div class="logo">BEAT SHOOTER 2</div>
       <div class="credits">制作／美理慈庵<br>企画／料理長K</div>
     </div>
@@ -225,40 +225,39 @@
   const CHARGE_STAGE1_SEC = 0.36, CHARGE_STAGE2_SEC = 0.68, CHARGE_STAGE2_SLOW = 0.35, BURST_DMG = 30;
   const DAMAGE_LINE_Y = 1.06;
 
-  // モード別ジャッジライン（ハードサバイバルは判定帯が狭い）
   function getJudgeBounds() {
     if (gameMode === 'survival') return { judgeY: 0.80, justMin: 0.80, justMax: 0.91, goodMax: 1.02 };
     return { judgeY: 0.74, justMin: 0.74, justMax: 0.93, goodMax: 1.05 };
   }
 
+  // 組曲楽章（ALL PLAYで1つの組曲として繋がる調性・役割設定）
   const BASIC_TRACKS = [
-    { id: 'blitz', name: 'BLITZ', group: 'basic', bpm: 146, theme: '#00e5ff', aiSkill: 0.85, genreNorm: '硬派 STG Synth Drive', genreRemix: '硬派 Hyper DnB', rhythmNorm: 'dnb', rhythmRemix: 'breakcore', synthNorm: 'digirock', synthRemix: 'fm', bgTop: '#041226', bgBot: '#091f3a', gridCol: 'rgba(0,229,255,0.28)', bass: [55,82.41,65.41,98,73.42,110,82.41,65.41], arp: [659.25,880,1046.5,1318.5,1174.66,987.77,880,659.25] },
-    { id: 'volt', name: 'VOLT', group: 'basic', bpm: 136, theme: '#ffd54f', aiSkill: 0.90, genreNorm: '爽快 Bright Pulse', genreRemix: '爽快 Electro Rush', rhythmNorm: 'jazzfunk', rhythmRemix: 'funk', synthNorm: 'tri', synthRemix: 'acid', bgTop: '#160726', bgBot: '#0b1029', gridCol: 'rgba(255,213,79,0.24)', bass: [73.42,73.42,98,98,110,110,87.31,98], arp: [587.33,739.99,880,1174.66,1318.5,1174.66,880,739.99] },
-    { id: 'afterburner', name: 'AFTERBURNER', group: 'basic', bpm: 154, theme: '#38bdf8', aiSkill: 0.92, genreNorm: '疾走 Interceptor', genreRemix: '疾走 Turbo Break', rhythmNorm: 'break', rhythmRemix: 'breakcore', synthNorm: 'pad', synthRemix: 'square', bgTop: '#051a2e', bgBot: '#081224', gridCol: 'rgba(56,189,248,0.28)', bass: [65.41,65.41,98,87.31,73.42,110,98,82.41], arp: [523.25,783.99,1046.5,1174.66,1046.5,783.99,659.25,783.99] }
+    { id: 'blitz', name: 'BLITZ', group: 'basic', keyShift: 1.0, role: 'intro', bpm: 146, theme: '#00e5ff', aiSkill: 0.85, genreNorm: '硬派 STG Synth Drive', genreRemix: '硬派 Hyper DnB', rhythmNorm: 'dnb', rhythmRemix: 'breakcore', synthNorm: 'digirock', synthRemix: 'fm', bgTop: '#041226', bgBot: '#091f3a', gridCol: 'rgba(0,229,255,0.28)', bass: [55,82.41,65.41,98,73.42,110,82.41,65.41], arp: [659.25,880,1046.5,1318.5,1174.66,987.77,880,659.25] },
+    { id: 'volt', name: 'VOLT', group: 'basic', keyShift: 1.12246, role: 'groove', bpm: 136, theme: '#ffd54f', aiSkill: 0.90, genreNorm: '爽快 Bright Pulse', genreRemix: '爽快 Electro Rush', rhythmNorm: 'jazzfunk', rhythmRemix: 'funk', synthNorm: 'tri', synthRemix: 'acid', bgTop: '#160726', bgBot: '#0b1029', gridCol: 'rgba(255,213,79,0.24)', bass: [73.42,73.42,98,98,110,110,87.31,98], arp: [587.33,739.99,880,1174.66,1318.5,1174.66,880,739.99] },
+    { id: 'afterburner', name: 'AFTERBURNER', group: 'basic', keyShift: 1.25992, role: 'peak', bpm: 154, theme: '#38bdf8', aiSkill: 0.92, genreNorm: '疾走 Interceptor', genreRemix: '疾走 Turbo Break', rhythmNorm: 'break', rhythmRemix: 'breakcore', synthNorm: 'pad', synthRemix: 'square', bgTop: '#051a2e', bgBot: '#081224', gridCol: 'rgba(56,189,248,0.28)', bass: [65.41,65.41,98,87.31,73.42,110,98,82.41], arp: [523.25,783.99,1046.5,1174.66,1046.5,783.99,659.25,783.99] }
   ];
   const BOSS_TRACKS = [
-    { id: 'trio_1', name: '三銃士・甲（剛盾）', group: 'boss', bossRole: 'trio', bpm: 112, theme: '#ff9100', aiSkill: 0.94, genreNorm: '重圧 Industrial March', genreRemix: '重圧 Halftime Dub', rhythmNorm: 'march', rhythmRemix: 'dubstep', synthNorm: 'square', synthRemix: 'wobble', bgTop: '#240b05', bgBot: '#0b0814', gridCol: 'rgba(255,145,0,0.3)', bass: [49,49,49,65.41,55,55,43.65,49], arp: [392,440,523.25,587.33,523.25,440,392,329.63] },
-    { id: 'trio_2', name: '三銃士・乙（迅技）', group: 'boss', bossRole: 'trio', bpm: 162, theme: '#38bdf8', aiSkill: 0.96, genreNorm: '重圧 Future Odd', genreRemix: '重圧 Jersey 2-Step', rhythmNorm: 'odd', rhythmRemix: 'jersey', synthNorm: 'tri', synthRemix: 'fm', bgTop: '#061f2d', bgBot: '#0a0d24', gridCol: 'rgba(56,189,248,0.32)', bass: [73.42,82.41,98,110,123.47,110,98,82.41], arp: [659.25,783.99,987.77,1174.66,1318.5,1174.66,880,783.99] },
-    { id: 'trio_3', name: '三銃士・丙（焔砲）', group: 'boss', bossRole: 'trio', bpm: 182, theme: '#ff2a85', aiSkill: 0.97, genreNorm: '重圧 Synth Metal', genreRemix: '重圧 Speedcore', rhythmNorm: 'metal', rhythmRemix: 'gabber', synthNorm: 'saw', synthRemix: 'square', bgTop: '#2b0512', bgBot: '#090512', gridCol: 'rgba(255,42,133,0.35)', bass: [55,55,55,73.42,65.41,65.41,82.41,73.42], arp: [587.33,622.25,783.99,880,1046.5,987.77,880,783.99] },
-    { id: 'truecore', name: 'Truecore', group: 'boss', bossRole: 'truecore', bpm: 148, theme: '#ff2a85', aiSkill: 0.99, genreNorm: 'ラスボス Tech Orchestral', genreRemix: 'ラスボス Hyper Chaos', rhythmNorm: 'tech', rhythmRemix: 'chaos', synthNorm: 'fm', synthRemix: 'saw', bgTop: '#1e0414', bgBot: '#070512', gridCol: 'rgba(255,42,133,0.35)', bass: [55,110,65.41,130.81,73.42,146.83,82.41,164.81], arp: [587.33,783.99,880,1046.5,1174.66,1046.5,880,783.99] },
-    { id: 'truecore_remix', name: 'Truecore Remix', group: 'boss', bossRole: 'remix', bpm: 168, theme: '#ffd54f', aiSkill: 1.0, genreNorm: '最終形態 Prog Fusion', genreRemix: '最終形態 Chaos Breakcore', rhythmNorm: 'jazzfunk', rhythmRemix: 'chaos', synthNorm: 'fm', synthRemix: 'square', bgTop: '#260426', bgBot: '#050818', gridCol: 'rgba(255,213,79,0.38)', bass: [65.41,130.81,77.78,155.56,87.31,174.61,98,196], arp: [783.99,987.77,1174.66,1318.5,1567.98,1318.5,1174.66,987.77] }
+    { id: 'trio_1', name: '三銃士・甲（剛盾）', group: 'boss', bossRole: 'trio', keyShift: 0.94387, role: 'march', bpm: 112, theme: '#ff9100', aiSkill: 0.94, genreNorm: '重圧 Industrial March', genreRemix: '重圧 Halftime Dub', rhythmNorm: 'march', rhythmRemix: 'dubstep', synthNorm: 'square', synthRemix: 'wobble', bgTop: '#240b05', bgBot: '#0b0814', gridCol: 'rgba(255,145,0,0.3)', bass: [49,49,49,65.41,55,55,43.65,49], arp: [392,440,523.25,587.33,523.25,440,392,329.63] },
+    { id: 'trio_2', name: '三銃士・乙（迅技）', group: 'boss', bossRole: 'trio', keyShift: 1.05946, role: 'odd', bpm: 162, theme: '#38bdf8', aiSkill: 0.96, genreNorm: '重圧 Future Odd', genreRemix: '重圧 Jersey 2-Step', rhythmNorm: 'odd', rhythmRemix: 'jersey', synthNorm: 'tri', synthRemix: 'fm', bgTop: '#061f2d', bgBot: '#0a0d24', gridCol: 'rgba(56,189,248,0.32)', bass: [73.42,82.41,98,110,123.47,110,98,82.41], arp: [659.25,783.99,987.77,1174.66,1318.5,1174.66,880,783.99] },
+    { id: 'trio_3', name: '三銃士・丙（焔砲）', group: 'boss', bossRole: 'trio', keyShift: 1.18921, role: 'metal', bpm: 182, theme: '#ff2a85', aiSkill: 0.97, genreNorm: '重圧 Synth Metal', genreRemix: '重圧 Speedcore', rhythmNorm: 'metal', rhythmRemix: 'gabber', synthNorm: 'saw', synthRemix: 'square', bgTop: '#2b0512', bgBot: '#090512', gridCol: 'rgba(255,42,133,0.35)', bass: [55,55,55,73.42,65.41,65.41,82.41,73.42], arp: [587.33,622.25,783.99,880,1046.5,987.77,880,783.99] },
+    { id: 'truecore', name: 'Truecore', group: 'boss', bossRole: 'truecore', keyShift: 1.0, role: 'core', bpm: 148, theme: '#ff2a85', aiSkill: 0.99, genreNorm: 'ラスボス Tech Orchestral', genreRemix: 'ラスボス Hyper Chaos', rhythmNorm: 'tech', rhythmRemix: 'chaos', synthNorm: 'fm', synthRemix: 'saw', bgTop: '#1e0414', bgBot: '#070512', gridCol: 'rgba(255,42,133,0.35)', bass: [55,110,65.41,130.81,73.42,146.83,82.41,164.81], arp: [587.33,783.99,880,1046.5,1174.66,1046.5,880,783.99] },
+    { id: 'truecore_remix', name: 'Truecore Remix', group: 'boss', bossRole: 'remix', keyShift: 1.18921, role: 'remix', bpm: 168, theme: '#ffd54f', aiSkill: 1.0, genreNorm: '最終形態 Prog Fusion', genreRemix: '最終形態 Chaos Breakcore', rhythmNorm: 'jazzfunk', rhythmRemix: 'chaos', synthNorm: 'fm', synthRemix: 'square', bgTop: '#260426', bgBot: '#050818', gridCol: 'rgba(255,213,79,0.38)', bass: [65.41,130.81,77.78,155.56,87.31,174.61,98,196], arp: [783.99,987.77,1174.66,1318.5,1567.98,1318.5,1174.66,987.77] }
   ];
   const ALL_TRACKS = [...BASIC_TRACKS, ...BOSS_TRACKS];
-  // ハードサバイバル：全7戦（第1形態→第2形態ラッシュ）
   const SURVIVAL_ORDER = ['blitz', 'volt', 'afterburner', 'trio_1', 'trio_2', 'trio_3', 'truecore'];
   const getTrackById = id => ALL_TRACKS.find(t => t.id === id) || BASIC_TRACKS[0];
-  const STORAGE_KEY = 'bs2_v310_unlocks';
+  const STORAGE_KEY = 'bs2_v322_unlocks';
 
   function loadUnlocks() {
     try {
-      const d = JSON.parse(localStorage.getItem(STORAGE_KEY) || localStorage.getItem('bs2_v3010_unlocks') || '{}');
+      const d = JSON.parse(localStorage.getItem(STORAGE_KEY) || localStorage.getItem('bs2_v310_unlocks') || '{}');
       return { busterTrioCleared: Array.isArray(d.busterTrioCleared) ? d.busterTrioCleared : [], truecoreUnlocked: !!d.truecoreUnlocked, remixUnlocked: !!d.remixUnlocked, allComplete: !!d.allComplete };
     } catch { return { busterTrioCleared: [], truecoreUnlocked: false, remixUnlocked: false, allComplete: false }; }
   }
   let unlocks = loadUnlocks();
   function saveUnlocks() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(unlocks)); } catch {} }
 
-  let currentStageNum = 1, selectedTrack = BASIC_TRACKS[0], gameMode = 'buster'; // 'beginner' | 'buster' | 'survival'
+  let currentStageNum = 1, selectedTrack = BASIC_TRACKS[0], gameMode = 'buster';
   let survivalPhase = 1, netMatchActive = false, netWins = 0, netLosses = 0, netBaseMode = 'beginner';
   let leftHanded = false, masterVol = 0.95, myReady = false, peerReady = false, peerRuleInfo = null;
   let clearedInRun = [], bannerTimer = null, bannerToken = 0, matchEnded = false;
@@ -267,7 +266,6 @@
   function showScreen(name) { Object.values(screens).forEach(s => s.classList.remove('active')); if (name && screens[name]) screens[name].classList.add('active'); refreshUnlockUI(); }
   function getMaxStages() { return gameMode === 'survival' ? 7 : 3; }
   function isRemixActive() { return gameMode === 'buster' || (gameMode === 'survival' && survivalPhase === 2); }
-
   function getModeTrackPool() {
     if (gameMode === 'survival') return [getTrackById(SURVIVAL_ORDER[Math.min(6, currentStageNum - 1)])];
     return currentStageNum >= 3 ? (gameMode === 'buster' ? BOSS_TRACKS : BOSS_TRACKS.filter(t => t.bossRole === 'trio')) : BASIC_TRACKS;
@@ -280,7 +278,7 @@
   }
   function refreshUnlockUI() {
     const trioCount = unlocks.busterTrioCleared.length;
-    document.getElementById('unlockSummary').textContent = unlocks.allComplete ? 'ALL COMPLETE // SOUND MODE UNLOCKED' : `BUSTER TRIO: ${trioCount}/3${unlocks.truecoreUnlocked ? ' / Truecore' : ''}${unlocks.remixUnlocked ? ' / Truecore Remix' : ''}`;
+    document.getElementById('unlockSummary').textContent = unlocks.allComplete ? 'ALL COMPLETE // SOUND MODE & HARD EDITION UNLOCKED' : `BUSTER TRIO: ${trioCount}/3${unlocks.truecoreUnlocked ? ' / Truecore' : ''}${unlocks.remixUnlocked ? ' / Truecore Remix' : ''}`;
     document.getElementById('optUnlockStatus').textContent = `BUSTER三銃士制覇: ${trioCount}/3 / Truecore: ${unlocks.truecoreUnlocked ? '解禁' : '未'} / Truecore Remix: ${unlocks.remixUnlocked ? '解禁' : '未'}`;
     const u = unlocks.allComplete;
     document.getElementById('soundLockMsg').style.display = u ? 'none' : 'block';
@@ -406,12 +404,16 @@
   document.getElementById('readyToggleBtn').onclick = () => { myReady = !myReady; setNetStep(myReady ? 3 : 2); updateNetSummary(); peerNet.send({ type: 'ready_sync', ready: myReady, mode: netBaseMode, trackId: selectedTrack.id }); };
   document.getElementById('netStartBtn').onclick = () => { netMatchActive = true; netWins = 0; netLosses = 0; currentStageNum = 1; gameMode = netBaseMode; startStageMatch(); };
 
-  // --- Audio (Full Synth + Lookahead) ---
+  // --- Audio (Suite BGM + Hard Edition Bonus Track) ---
   let audioCtx = null, noiseBuf = null, masterGain = null, bgmTimer = 0, bgmStep = 0;
   let endingActive = false, endingTimer = 0, endingStep = 0, endingLoops = 0;
   let previewRemix = false, previewLoop = true, previewAll = false, previewTimer = null, previewStep = 0;
+  let hardEditionActive = false, hardEditionTimers = [];
   let lastShotSeAt = 0, lastGuardSeAt = 0;
+
   const ENDING_MELODY = [523.25,659.25,783.99,987.77,1046.5,987.77,783.99,659.25,587.33,739.99,880,1046.5,987.77,880,783.99,659.25];
+  const ENDING_REMIX_MELODY = [1046.5,1318.5,1567.98,1975.53,2093,1567.98,1318.5,1174.66,1318.5,1567.98,1760,2093,1975.53,1567.98,1318.5,1046.5];
+
   function initAudio() {
     if (!audioCtx) {
       const AC = window.AudioContext || window.webkitAudioContext; audioCtx = new AC();
@@ -467,26 +469,56 @@
     const g = audioCtx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(accent ? 0.13 : 0.075, t + 0.002); g.gain.exponentialRampToValueAtTime(0.001, t + (accent ? 0.09 : 0.045));
     s.connect(hp); hp.connect(g); connectPan(g, pan); s.start(t); s.stop(t + 0.10);
   }
-  function scheduleBgmStep(tr, isRemix, step, offsetSec = 0) {
+
+  // 組曲セクション展開（A→B→DROP→BREAK＋曲末ブリッジ）
+  function scheduleBgmStep(tr, isRemix, step, offsetSec = 0, nextTrack = null) {
     const rhythm = isRemix ? tr.rhythmRemix : tr.rhythmNorm, synth = isRemix ? tr.synthRemix : tr.synthNorm;
-    const bar = Math.floor(step / 16), phrase = bar % 8;
+    const bar = Math.floor(step / 16), phrase = bar % 8, inBar = step % 16;
+    const isBreak = phrase === 6 && inBar < 8;
+    const isDrop = phrase === 7 || phrase === 3;
+    const isBridge = step >= 124;
+    const keyMul = tr.keyShift || 1.0;
     const rootShifts = [1.0, 1.0, 1.25, 1.12246, 0.8909, 1.0, 1.3348, 1.12246];
-    const root = tr.bass[Math.floor(step / 4) % tr.bass.length] * rootShifts[phrase];
-    const arp = tr.arp[(step + (phrase % 3) * 2) % tr.arp.length] * (phrase >= 4 ? 1.12246 : 1.0);
+    const root = tr.bass[Math.floor(step / 4) % tr.bass.length] * rootShifts[phrase] * (isDrop ? 1.0 : 0.94);
+    const arp = tr.arp[(step + (phrase % 3) * 2) % tr.arp.length] * keyMul * (phrase >= 4 ? 1.12246 : 1.0);
     const gate = Math.max(0.055, Math.min(0.125, (60 / tr.bpm) / 4.5));
-    const cutoffBoost = 1600 + ((step % 16) / 16) * (isRemix ? 2800 : 1600);
-    if (rhythm === 'break' || rhythm === 'breakcore') { if (step % 8 === 0 || step % 16 === 6 || step % 16 === 11) drumKick(0.27, offsetSec); if (step % 8 === 4 || (isRemix && step % 16 === 14)) drumSnare(0.15, 2600, offsetSec); }
-    else if (rhythm === 'dubstep') { if (step % 8 === 0) drumKick(0.30, offsetSec); if (step % 8 === 4) drumSnare(0.18, 1250, offsetSec); }
-    else if (rhythm === 'march' || rhythm === 'metal') { if (step % 4 === 0) drumKick(0.28, offsetSec); if (step % 4 === 2) drumSnare(0.14, 1800, offsetSec); }
-    else { if (step % 4 === 0 || (isRemix && step % 16 === 10)) drumKick(0.25, offsetSec); if (step % 8 === 4) drumSnare(0.12, 2200, offsetSec); }
-    if (step % 2 === 0 || isRemix) seHiHatTick((step % 8 === 6) && isRemix || step % 4 === 2, offsetSec, step % 4 === 2 ? 0.35 : -0.35);
-    if (step % 2 === 0) { toneAt(offsetSec, root * 0.5, gate * 1.4, 'sine', 0.14, 0, 220, 0); toneAt(offsetSec, root, gate, synth === 'square' || synth === 'digirock' ? 'sawtooth' : 'triangle', 0.095, 0, cutoffBoost, -0.12); }
-    if (step % 2 === 0 && (isRemix || rhythm === 'jazzfunk' || rhythm === 'funk')) {
-      const pan = (step % 4 === 0) ? -0.42 : 0.42;
-      toneAt(offsetSec, arp, gate * 0.9, synth === 'fm' ? 'sine' : 'square', 0.068, 0, cutoffBoost + 1400, pan);
-      if (isRemix && step % 4 === 0) toneAt(offsetSec, arp * 1.5, gate * 0.65, 'triangle', 0.04, 0, 4600, -pan);
-    } else if (step % 4 === 0) toneAt(offsetSec, arp, gate * 0.9, 'triangle', 0.068, 0, 3400, 0.28);
+    const cutoffBoost = (isDrop ? 3800 : 1400) + (inBar / 16) * (isRemix ? 2600 : 1400);
+
+    if (!isBreak) {
+      if (rhythm === 'break' || rhythm === 'breakcore') { if (inBar % 8 === 0 || inBar === 6 || inBar === 11) drumKick(0.28, offsetSec); if (inBar % 8 === 4 || (isRemix && inBar === 14)) drumSnare(0.16, 2600, offsetSec); }
+      else if (rhythm === 'dubstep') { if (inBar % 8 === 0) drumKick(0.31, offsetSec); if (inBar % 8 === 4) drumSnare(0.18, 1250, offsetSec); }
+      else if (rhythm === 'march' || rhythm === 'metal') { if (inBar % 4 === 0) drumKick(0.29, offsetSec); if (inBar % 4 === 2) drumSnare(0.15, 1800, offsetSec); }
+      else { if (inBar % 4 === 0 || (isRemix && inBar === 10)) drumKick(0.26, offsetSec); if (inBar % 8 === 4) drumSnare(0.13, 2200, offsetSec); }
+    }
+    if (isBridge) {
+      drumSnare(0.16 + (inBar - 12) * 0.04, 3200, offsetSec);
+      toneAt(offsetSec, 380 + (inBar - 12) * 220, 0.08, 'sawtooth', 0.08, 1200, 4800, 0);
+    }
+    if (!isBreak && (inBar % 2 === 0 || isRemix)) seHiHatTick(((inBar % 8 === 6) && isRemix) || inBar % 4 === 2, offsetSec, inBar % 4 === 2 ? 0.35 : -0.35);
+    if (inBar % 2 === 0) {
+      toneAt(offsetSec, root * 0.5, gate * 1.4, 'sine', isBreak ? 0.07 : 0.15, 0, 240, 0);
+      if (!isBreak) toneAt(offsetSec, root, gate, synth === 'square' || synth === 'digirock' ? 'sawtooth' : 'triangle', 0.10, 0, cutoffBoost, -0.12);
+    }
+    if (inBar % 2 === 0 && (isRemix || rhythm === 'jazzfunk' || rhythm === 'funk')) {
+      const pan = (inBar % 4 === 0) ? -0.42 : 0.42;
+      toneAt(offsetSec, arp, gate * 0.9, synth === 'fm' ? 'sine' : 'square', isBreak ? 0.04 : 0.075, 0, cutoffBoost + 1400, pan);
+      if (isDrop && inBar % 4 === 0) toneAt(offsetSec, arp * 1.5, gate * 0.7, 'triangle', 0.05, 0, 4800, -pan);
+    } else if (inBar % 4 === 0) toneAt(offsetSec, arp, gate * 0.9, 'triangle', 0.072, 0, 3600, 0.28);
+    if (step === 127 && nextTrack) toneAt(offsetSec + 0.06, nextTrack.bass[0] * 2, 0.14, 'sine', 0.11, nextTrack.bass[0], 900, 0);
   }
+
+  function scheduleEndingStep(step, isRemix, offsetSec = 0) {
+    const mel = isRemix ? ENDING_REMIX_MELODY : ENDING_MELODY;
+    const n = mel[step % mel.length];
+    toneAt(offsetSec, n, isRemix ? 0.22 : 0.32, isRemix ? 'square' : 'triangle', isRemix ? 0.11 : 0.14, 0, isRemix ? 4600 : 2800, (step % 2 === 0) ? -0.25 : 0.25);
+    toneAt(offsetSec, n * 0.5, 0.42, 'sine', 0.10, 0, 600, 0);
+    if (isRemix) {
+      if (step % 4 === 0) drumKick(0.24, offsetSec);
+      if (step % 8 === 4) drumSnare(0.12, 2400, offsetSec);
+      if (step % 2 === 0) seHiHatTick(step % 4 === 2, offsetSec, 0.3);
+    }
+  }
+
   const seCatch = () => tone(520, 0.06, 'sine', 0.12, 740);
   const seStandbyReady = () => { toneAt(0, 620, 0.20, 'sine', 0.18, 2240); toneAt(0.025, 940, 0.18, 'triangle', 0.12, 2820); };
   const seCharging = (s2, p) => { if (!s2) toneAt(0, 260 + p * 280, 0.048, 'sawtooth', 0.065, 320 + p * 340, 2200); else { const f = 440 * Math.pow(2, p * 2.15); toneAt(0, f, 0.042, 'square', 0.075 + p * 0.045, f * 1.18, 5200); toneAt(0, f * 0.5, 0.038, 'sawtooth', 0.055, f * 0.6); } };
@@ -510,8 +542,9 @@
     if (!audioCtx || !running || matchEnded || countdownActive || koSeq || endingActive) { bgmSchedulerArmed = false; return; }
     const isRemix = isRemixActive(), stepSec = (60 / (selectedTrack.bpm * (isRemix ? 1.06 : 1))) / 4, now = audioCtx.currentTime;
     if (!bgmSchedulerArmed) { bgmNextAudioTime = now + 0.015; bgmSchedulerArmed = true; }
+    const nextTrack = gameMode === 'survival' ? getTrackById(SURVIVAL_ORDER[Math.min(6, currentStageNum)]) : null;
     let g = 0;
-    while (bgmNextAudioTime <= now + 0.095 && g++ < 8) { scheduleBgmStep(selectedTrack, isRemix, bgmStep++, Math.max(0, bgmNextAudioTime - now)); bgmNextAudioTime += stepSec; }
+    while (bgmNextAudioTime <= now + 0.095 && g++ < 8) { scheduleBgmStep(selectedTrack, isRemix, bgmStep++, Math.max(0, bgmNextAudioTime - now), nextTrack); bgmNextAudioTime += stepSec; }
     bgmTimer = (bgmTimer + dt) % stepSec;
   }
   function tickEndingBgm(dt) {
@@ -523,14 +556,26 @@
       if (endingStep >= ENDING_MELODY.length) { endingStep = 0; endingLoops++; if (endingLoops >= 2) { endingActive = false; running = false; cancelAnimationFrame(rafId); clearBanner(); hud.style.display = 'none'; topControls.style.display = 'none'; showScreen('title'); } }
     }
   }
-  function stopSoundPreview() { if (previewTimer) { clearTimeout(previewTimer); previewTimer = null; } }
+
+  function clearHardEditionTimers() {
+    hardEditionActive = false;
+    hardEditionTimers.forEach(id => clearTimeout(id));
+    hardEditionTimers = [];
+  }
+  function stopSoundPreview() {
+    clearHardEditionTimers();
+    if (previewTimer) { clearTimeout(previewTimer); previewTimer = null; }
+  }
   function initSoundSelect() {
     const sel = document.getElementById('soundTrackSelect'); sel.innerHTML = '';
     ALL_TRACKS.forEach((t, i) => { const op = document.createElement('option'); op.value = i; op.textContent = t.name; sel.appendChild(op); });
-    const ed = document.createElement('option'); ed.value = 'ending'; ed.textContent = 'Thank you for playing! (ED)'; sel.appendChild(ed); updateSoundMeta();
+    const ed = document.createElement('option'); ed.value = 'ending'; ed.textContent = 'Thank you for playing! (ED)'; sel.appendChild(ed);
+    const he = document.createElement('option'); he.value = 'hard_edition'; he.textContent = '★ ボーナストラック：ハードエディション'; sel.appendChild(he);
+    updateSoundMeta();
   }
   function updateSoundMeta() {
     const v = document.getElementById('soundTrackSelect').value;
+    if (v === 'hard_edition') { document.getElementById('soundMeta').textContent = 'BONUS：Battle Dimension → 7戦第2形態 → CRITICAL K.O. → ED(x2) → ED REMIX(x2)'; return; }
     if (v === 'ending') { document.getElementById('soundMeta').textContent = 'ED：爽やかチップ＆エレピバラード'; return; }
     const tr = ALL_TRACKS[Number(v)] || ALL_TRACKS[0];
     document.getElementById('soundMeta').textContent = `${previewRemix ? 'REMIX' : 'NORM'}：${previewRemix ? tr.genreRemix : tr.genreNorm} / BPM ${tr.bpm}`;
@@ -539,18 +584,84 @@
   document.getElementById('soundVerBtn').onclick = () => { previewRemix = !previewRemix; document.getElementById('soundVerBtn').textContent = `VER: ${previewRemix ? 'REMIX' : 'NORM'}`; updateSoundMeta(); };
   document.getElementById('soundLoopBtn').onclick = () => { previewLoop = !previewLoop; document.getElementById('soundLoopBtn').textContent = `LOOP: ${previewLoop ? 'ON' : 'OFF'}`; };
   document.getElementById('soundAllBtn').onclick = () => { previewAll = !previewAll; document.getElementById('soundAllBtn').textContent = `ALL REPEAT: ${previewAll ? 'ON' : 'OFF'}`; };
-  document.getElementById('soundStopBtn').onclick = stopSoundPreview;
+  document.getElementById('soundStopBtn').onclick = () => { stopSoundPreview(); document.getElementById('soundMeta').textContent = 'STOPPED'; };
+
+  // ボーナストラック『ハードエディション』再生シーケンス
+  function playHardEditionBonus() {
+    initAudio(); stopSoundPreview(); hardEditionActive = true;
+    const metaEl = document.getElementById('soundMeta');
+    const queue = [];
+    SURVIVAL_ORDER.forEach((id, i) => {
+      const tr = getTrackById(id);
+      queue.push({ tr, remix: false, label: `STG ${i + 1}/7 ${tr.name} [第1形態]` });
+      queue.push({ tr, remix: true,  label: `STG ${i + 1}/7 ${tr.name} [第2形態 REMIX]` });
+    });
+
+    const waitMs = (ms) => new Promise(res => {
+      if (!hardEditionActive) return res();
+      const id = setTimeout(res, ms); hardEditionTimers.push(id);
+    });
+    const playTrackSteps = (tr, remix, label, bars = 2) => new Promise(res => {
+      let st = 0; const totalSteps = bars * 16;
+      const stepMs = (60 / (tr.bpm * (remix ? 1.06 : 1))) / 4 * 1000;
+      metaEl.textContent = `HARD EDITION // ${label}`;
+      const tick = () => {
+        if (!hardEditionActive) return res();
+        scheduleBgmStep(tr, remix, st++, 0, null);
+        if (st >= totalSteps) return res();
+        const id = setTimeout(tick, stepMs); hardEditionTimers.push(id);
+      };
+      tick();
+    });
+    const playEndingLoops = (remix, loops, label) => new Promise(res => {
+      let lp = 0, st = 0;
+      const tick = () => {
+        if (!hardEditionActive) return res();
+        metaEl.textContent = `HARD EDITION // ${label} (${lp + 1}/${loops})`;
+        scheduleEndingStep(st++, remix, 0);
+        if (st >= ENDING_MELODY.length) { st = 0; lp++; if (lp >= loops) return res(); }
+        const id = setTimeout(tick, 240); hardEditionTimers.push(id);
+      };
+      tick();
+    });
+
+    (async () => {
+      metaEl.textContent = 'HARD EDITION // 低音ノイズ → Battle Dimension';
+      seLowFieldNoise(); await waitMs(1000);
+      if (!hardEditionActive) return;
+      seStandbyReady(); metaEl.textContent = 'HARD EDITION // ready?'; await waitMs(900);
+      for (let b = 1; b <= 4; b++) {
+        if (!hardEditionActive) return;
+        metaEl.textContent = `HARD EDITION // BEAT ${b}`;
+        seHiHatTick(b === 4); await waitMs(420);
+      }
+      for (const item of queue) {
+        if (!hardEditionActive) return;
+        await playTrackSteps(item.tr, item.remix, item.label, 2);
+      }
+      if (!hardEditionActive) return;
+      metaEl.textContent = 'HARD EDITION // CRITICAL K.O.!!';
+      seCriticalFinish(); await waitMs(1100);
+      await playEndingLoops(false, 2, 'ENDING');
+      await playEndingLoops(true,  2, 'ENDING REMIX');
+      if (hardEditionActive) { hardEditionActive = false; metaEl.textContent = 'HARD EDITION COMPLETE // Thank you for playing!'; }
+    })();
+  }
+
   function playSelectedPreview() {
-    initAudio(); stopSoundPreview(); const sel = document.getElementById('soundTrackSelect'), v = sel.value; previewStep = 0;
+    initAudio(); stopSoundPreview(); const sel = document.getElementById('soundTrackSelect'), v = sel.value;
+    if (v === 'hard_edition') { playHardEditionBonus(); return; }
+    previewStep = 0;
     let nextTime = audioCtx ? audioCtx.currentTime : 0;
     const schedule = () => {
       if (!audioCtx) return;
       if (v === 'ending') {
-        const tick = () => { tone(ENDING_MELODY[previewStep % ENDING_MELODY.length], 0.3, 'triangle', 0.14); previewStep++; if (previewStep >= ENDING_MELODY.length) { if (previewAll) { sel.value = '0'; updateSoundMeta(); playSelectedPreview(); return; } if (!previewLoop) { stopSoundPreview(); return; } previewStep = 0; } nextTime += 0.24; previewTimer = setTimeout(tick, Math.max(10, (nextTime - audioCtx.currentTime) * 1000)); };
+        const tick = () => { scheduleEndingStep(previewStep++, false, 0); if (previewStep >= ENDING_MELODY.length) { if (previewAll) { sel.value = '0'; updateSoundMeta(); playSelectedPreview(); return; } if (!previewLoop) { stopSoundPreview(); return; } previewStep = 0; } nextTime += 0.24; previewTimer = setTimeout(tick, Math.max(10, (nextTime - audioCtx.currentTime) * 1000)); };
         previewTimer = setTimeout(tick, 0); return;
       }
-      const idx = Number(v) || 0, tr = ALL_TRACKS[idx] || ALL_TRACKS[0], stepSec = (60 / (tr.bpm * (previewRemix ? 1.06 : 1))) / 4;
-      const tick = () => { scheduleBgmStep(tr, previewRemix, previewStep++, 0); if (previewStep >= 128) { if (previewAll) { const n = idx + 1; sel.value = n < ALL_TRACKS.length ? String(n) : 'ending'; updateSoundMeta(); playSelectedPreview(); return; } if (!previewLoop) { stopSoundPreview(); return; } previewStep = 0; } nextTime += stepSec; previewTimer = setTimeout(tick, Math.max(10, (nextTime - audioCtx.currentTime) * 1000)); };
+      const idx = Number(v) || 0, tr = ALL_TRACKS[idx] || ALL_TRACKS[0], nextTr = ALL_TRACKS[(idx + 1) % ALL_TRACKS.length];
+      const stepSec = (60 / (tr.bpm * (previewRemix ? 1.06 : 1))) / 4;
+      const tick = () => { scheduleBgmStep(tr, previewRemix, previewStep++, 0, previewAll ? nextTr : null); if (previewStep >= 128) { if (previewAll) { const n = idx + 1; sel.value = n < ALL_TRACKS.length ? String(n) : 'ending'; updateSoundMeta(); playSelectedPreview(); return; } if (!previewLoop) { stopSoundPreview(); return; } previewStep = 0; } nextTime += stepSec; previewTimer = setTimeout(tick, Math.max(10, (nextTime - audioCtx.currentTime) * 1000)); };
       previewTimer = setTimeout(tick, 0);
     };
     schedule();
@@ -581,7 +692,7 @@
   const slotToEquip = s => leftHanded ? 2 - s : s;
 
   function resetBalls() {
-    const twoBalls = gameMode === 'buster' || (gameMode === 'survival' && survivalPhase === 2);
+    const twoBalls = isRemixActive();
     balls = twoBalls
       ? [{ id: 0, x: 0.35, y: 0.22, dir: 1, speed: PULSE_SPEC.normal.speed, atk: PULSE_SPEC.normal.atk, type: 'normal', chargeReq: false, curve: 0, caught: false, catchGrade: 'good', trail: [] },
          { id: 1, x: 0.65, y: 0.04, dir: 1, speed: PULSE_SPEC.normal.speed * 0.96, atk: PULSE_SPEC.normal.atk, type: 'normal', chargeReq: false, curve: 0, caught: false, catchGrade: 'good', trail: [] }]
@@ -624,7 +735,6 @@
   function startStageMatch() {
     initAudio(); stopSoundPreview(); clearBanner(); Object.values(screens).forEach(s => s.classList.remove('active'));
     const token = ++matchToken; matchEnded = false;
-    // ハードサバイバルはインターバル回復なし（HP持ち越し）
     if (gameMode !== 'survival' || currentStageNum === 1) playerHp = PLAYER_MAX_HP;
     survivalPhase = 1; enemyHp = ENEMY_MAX_HP; rallyCount = 0; guardStreak = 0; superGauge = 0; bgmTimer = 0; bgmStep = 0;
     endingActive = false; endingTimer = 0; endingStep = 0; endingLoops = 0; held = [false, false, false]; chargeTime = [0, 0, 0]; activePointer = null; hitStop = 0; standbyNotified = false;
@@ -648,7 +758,6 @@
   }
   document.getElementById('launchStageBtn').onclick = startStageMatch;
 
-  // ハードサバイバル：KOにならず第2形態（Remix）へ継続
   function triggerSurvivalPhase2() {
     survivalPhase = 2; enemyHp = ENEMY_MAX_HP; rallyCount = 0;
     seBossWarning(); resetBalls(); resetBgmClock();
@@ -672,7 +781,6 @@
   }
   function afterKoSequence(koInfo) {
     const { win, isCritical } = koInfo, token = matchToken;
-    // 通信対戦（2本先取・最大3戦）
     if (netMatchActive) {
       if (win) netWins++; else netLosses++;
       if (netWins >= 2 || netLosses >= 2) {
@@ -751,7 +859,6 @@
       curve = Math.random() < 0.35 ? 99 : (Math.random() < 0.5 ? -0.68 : 0.68);
       seReflectGuard(); setJudge(`${isJust ? 'JUST' : 'GOOD'} GUARD +${healAmt}`, PULSE_COLORS.guard, PULSE_COLORS.guard, 5, 0.02);
     } else if (equipIdx === 1 && waveOk && canUseChargeShot()) {
-      // 修正：!wasSpecial を撤廃し、赤ゲージ突入後は確実に WAVE 発動
       guardStreak = 0; const lv = getSuperLevel(); superGauge = 0;
       outType = (isJust || lv >= 2) ? 'wave' : 'normal';
       const lateBoost = waveEval.lateStage2 ? 1.12 : 1.0;
