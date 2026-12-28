@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Beat Shooter 2 v3.5.5 (Split DJ Studio)</title>
+<title>Beat Shooter 2 v3.5.6 (How to play &amp; CHARGE Unified)</title>
 <style>
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #03050d; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; touch-action: none; color: #fff; }
@@ -38,7 +38,6 @@
   .credits { font-size: 11px; color: #cbd5e1; margin-top: 6px; line-height: 1.6; }
   .menu-stack { display: flex; flex-direction: column; gap: 8px; }
   .sub-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-  .sub-grid .btn-wide { grid-column: 1 / -1; }
   .btn { padding: 11px 12px; border: none; border-radius: 10px; font-weight: 900; font-size: 13px; cursor: pointer; letter-spacing: 0.4px; }
   .btn-primary { background: linear-gradient(135deg, #ff2a85, #ffd54f 55%, #38bdf8); color: #050814; font-size: 14px; }
   .btn-buster { background: linear-gradient(135deg, #38bdf8, #ffd54f 55%, #ff2a85); color: #050814; font-size: 14px; }
@@ -66,6 +65,32 @@
   .step-pill { flex: 1; text-align: center; font-size: 10px; font-weight: 800; padding: 5px 4px; border-radius: 6px; background: rgba(15,23,42,0.75); border: 1px solid rgba(148,163,184,0.25); color: #94a3b8; }
   .step-pill.on { border-color: #ffd54f; color: #ffd54f; background: rgba(255,213,79,0.14); }
 
+  /* How to play mini screen + marker */
+  .howto-tabs { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 2px; }
+  .howto-tab { flex: 0 0 auto; padding: 5px 8px; border-radius: 999px; font-size: 10px; font-weight: 800; border: 1px solid rgba(148,163,184,0.3); background: rgba(15,23,42,0.85); color: #cbd5e1; cursor: pointer; }
+  .howto-tab.active { border-color: #ffd54f; color: #050814; background: #ffd54f; }
+  .mini-stage { position: relative; width: 100%; height: 248px; border-radius: 12px; border: 1px solid rgba(56,189,248,0.42); background: linear-gradient(180deg, #041226 0%, #091b34 65%, #050914 100%); overflow: hidden; }
+  .mk-box { position: absolute; border: 2px dashed #ffd54f; border-radius: 8px; background: rgba(255,213,79,0.12); box-shadow: 0 0 14px rgba(255,213,79,0.35); pointer-events: none; transition: all 0.2s ease; }
+  .mk-tag { position: absolute; top: -18px; left: 0; background: #ffd54f; color: #050814; font-size: 9px; font-weight: 900; padding: 1px 6px; border-radius: 4px; white-space: nowrap; }
+  .mini-hud { position: absolute; top: 8px; left: 10px; right: 10px; display: flex; flex-direction: column; gap: 4px; }
+  .mini-hp { height: 5px; border-radius: 2px; background: rgba(15,23,42,0.9); border: 1px solid rgba(148,163,184,0.35); overflow: hidden; }
+  .mini-hp > i { display: block; height: 100%; background: linear-gradient(90deg, #ff2a85, #ffd54f); }
+  .mini-hp.p > i { background: linear-gradient(90deg, #00e5ff, #38bdf8); }
+  .mini-enemy { position: absolute; top: 44px; left: 50%; transform: translateX(-50%); padding: 5px 14px; border-radius: 8px; border: 1.5px solid #38bdf8; background: rgba(16,28,54,0.9); font-size: 10px; font-weight: 900; color: #e0f2fe; }
+  .mini-judge { position: absolute; left: 18px; right: 18px; top: 132px; height: 22px; border: 1.5px dashed #38bdf8; background: rgba(56,189,248,0.12); display: flex; align-items: center; justify-content: space-between; padding: 0 6px; font-size: 8px; font-weight: 900; color: #7dd3fc; }
+  .mini-dmg { position: absolute; left: 10px; right: 10px; top: 168px; border-top: 2px solid #ff2a55; font-size: 8px; font-weight: 900; color: #ff85b3; padding-top: 2px; }
+  .mini-pulse { position: absolute; top: 82px; left: 50%; width: 14px; height: 14px; margin-left: -7px; border-radius: 999px; background: radial-gradient(circle, #fff 15%, #ffd54f 55%, #ff2a85 100%); box-shadow: 0 0 12px #ffd54f; animation: demoPulse 1.6s ease-in-out infinite; }
+  @keyframes demoPulse { 0% { top: 62px; transform: scale(0.8); } 55% { top: 134px; transform: scale(1.18); } 100% { top: 62px; transform: scale(0.85); } }
+  .mini-yoke { position: absolute; left: 8px; right: 8px; bottom: 8px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .mini-pad { height: 42px; border-radius: 8px; border: 1.5px solid #94a3b8; background: rgba(12,22,42,0.88); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 10px; font-weight: 900; }
+  .mini-pad span { font-size: 7px; color: #94a3b8; }
+  .howto-copy { background: rgba(12,20,40,0.94); border: 1px solid rgba(138,180,232,0.32); border-radius: 10px; padding: 11px; display: flex; flex-direction: column; gap: 6px; }
+  .howto-kicker { font-size: 10px; font-weight: 900; color: #38bdf8; letter-spacing: 1px; }
+  .howto-heading { font-size: 15px; font-weight: 900; color: #ffd54f; }
+  .howto-body { font-size: 12px; line-height: 1.65; color: #e2e8f0; }
+  .howto-lore { font-size: 11px; line-height: 1.55; color: #9fb8d9; border-top: 1px solid rgba(148,163,184,0.2); padding-top: 6px; }
+
+  /* DJ Studio */
   .dj-grid { display: flex; flex-direction: column; gap: 4px; }
   .dj-row { display: grid; grid-template-columns: 42px repeat(16, 1fr); gap: 2px; align-items: center; }
   .dj-row-8 { display: grid; grid-template-columns: 42px repeat(8, 1fr); gap: 3px; align-items: center; }
@@ -119,7 +144,7 @@
 
   <section id="titleScreen" class="screen active">
     <div class="title-hero">
-      <div class="catch">PULSE DUEL SIMULATION // v3.5.5</div>
+      <div class="catch">PULSE DUEL SIMULATION // v3.5.6</div>
       <div class="logo">BEAT SHOOTER 2</div>
       <div class="credits">制作／美理慈庵<br>企画／料理長K</div>
     </div>
@@ -128,12 +153,47 @@
       <button class="btn btn-primary" id="startBeginnerRunBtn">ビギナーモード出撃（1球・3ステージ）</button>
       <button class="btn btn-survival" id="startSurvivalRunBtn">ハードサバイバル（全7戦・第2形態・回復なし）</button>
       <div class="sub-grid">
+        <button class="btn btn-sec" id="goHowtoBtn">How to play</button>
         <button class="btn btn-sec" id="goNetBtn">通信対戦</button>
         <button class="btn btn-sec" id="goOptBtn">オプション</button>
-        <button class="btn btn-sec btn-wide" id="goDjBtn">DJスタジオ（ALL COMPLETE解禁）</button>
+        <button class="btn btn-sec" id="goDjBtn">DJスタジオ（LOCK）</button>
       </div>
     </div>
     <div class="status" id="unlockSummary">BUSTER TRIO: 0/3</div>
+  </section>
+
+  <section id="howtoScreen" class="screen">
+    <div class="hdr">
+      <span class="hdr-title">How to play // 設定資料＆攻略ガイド</span>
+      <button class="mini-btn" id="backFromHowtoBtn">TITLE</button>
+    </div>
+    <div class="howto-tabs" id="howtoTabs"></div>
+    <div class="mini-stage" id="howtoStage">
+      <div class="mini-hud">
+        <div class="mini-hp"><i style="width:82%"></i></div>
+        <div class="mini-hp p"><i style="width:76%"></i></div>
+      </div>
+      <div class="mini-enemy" id="howtoEnemy">BLITZ // RIVAL</div>
+      <div class="mini-pulse" id="howtoPulse"></div>
+      <div class="mini-judge"><span>JUDGE AREA</span><span>JUST / GOOD</span></div>
+      <div class="mini-dmg">DAMAGE LINE</div>
+      <div class="mini-yoke">
+        <div class="mini-pad" id="padGuard" style="border-color:#38bdf8; color:#38bdf8;">Guard<span>1DMG / S-WAVE</span></div>
+        <div class="mini-pad" id="padCharge" style="border-color:#ffd54f; color:#ffd54f;">CHARGE<span>2-STAGE / HOLD</span></div>
+        <div class="mini-pad" id="padAttack" style="border-color:#ff2a85; color:#ff2a85;">Attack<span>TAP / RETURN</span></div>
+      </div>
+      <div class="mk-box" id="howtoMarker"><div class="mk-tag" id="howtoMarkerTag">FOCUS</div></div>
+    </div>
+    <div class="howto-copy">
+      <div class="howto-kicker" id="howtoKicker">01 / 06 // WORLD &amp; LORE</div>
+      <div class="howto-heading" id="howtoHeading">バトルディメンションとアタックパルス</div>
+      <div class="howto-body" id="howtoBody"></div>
+      <div class="howto-lore" id="howtoLore"></div>
+    </div>
+    <div class="row">
+      <button class="btn btn-sec" id="howtoPrevBtn" style="flex:1;">← 前へ</button>
+      <button class="btn btn-primary" id="howtoNextBtn" style="flex:1;">次へ →</button>
+    </div>
   </section>
 
   <section id="selectScreen" class="screen">
@@ -146,7 +206,7 @@
       <div class="status" id="modeLockNotice" style="color:#ffd54f; text-align:left;"></div>
       <div class="legend">
         <span style="color:#38bdf8;">● Guard (1DMG)</span>
-        <span style="color:#ffd54f;">● WAVE</span>
+        <span style="color:#ffd54f;">● CHARGE</span>
         <span style="color:#ff2a85;">● Attack</span>
       </div>
     </div>
@@ -409,6 +469,7 @@
 
   const screens = {
     title: document.getElementById('titleScreen'),
+    howto: document.getElementById('howtoScreen'),
     select: document.getElementById('selectScreen'),
     net: document.getElementById('netScreen'),
     opt: document.getElementById('optScreen'),
@@ -436,9 +497,111 @@
     document.getElementById('soundControls').style.display = u ? 'flex' : 'none';
     document.getElementById('soundTransport').style.display = u ? 'flex' : 'none';
     const djBtn = document.getElementById('goDjBtn');
-    djBtn.textContent = u ? 'DJスタジオ（単体ループ制作）' : 'DJスタジオ（ALL COMPLETE解禁）';
+    djBtn.textContent = u ? 'DJスタジオ（OPEN）' : 'DJスタジオ（LOCK）';
     djBtn.classList.toggle('locked-btn', !u);
   }
+
+  /* How to play (6 steps with mini-screen marker) */
+  const HOWTO_STEPS = [
+    {
+      tab: '01 世界観',
+      kicker: '01 / 06 // LORE & SETTING',
+      heading: 'バトルディメンションとアタックパルス',
+      body: '決着を競技化した近未来デュエル。ビートシューター搭乗で展開する空間で、電磁制御交換機「アタックパルス」を使い、攻撃と防御をリアルタイムで入れ替えるバレーボール的な往復バトルを行います。',
+      lore: '制作／美理慈庵・企画／料理長K｜基本3機（BLITZ / VOLT / AFTERBURNER）→ 三銃士（甲・乙・丙）→ Truecore / Truecore Remix。',
+      marker: { left: '16%', top: '14%', width: '68%', height: '32%' },
+      tag: 'DUEL SPACE',
+      enemy: 'BLITZ // RIVAL',
+      highlightPad: null
+    },
+    {
+      tab: '02 判定線',
+      kicker: '02 / 06 // JUDGE & DAMAGE LINE',
+      heading: 'JUDGE AREA内で返し、DAMAGE LINEを割らせない',
+      body: '敵のパルスがJUDGE AREA（JUST / GOOD帯）に入ったら入力。エリア外はOUTSIDEとなり操作できません。未処理のままDAMAGE LINEへ到達すると被弾します。',
+      lore: 'HARD SURVIVALではJUDGE AREAが狭まり、目押しと返球精度が問われます。',
+      marker: { left: '4%', top: '51%', width: '92%', height: '24%' },
+      tag: 'JUDGE → DMG',
+      enemy: 'VOLT // RIVAL',
+      highlightPad: null
+    },
+    {
+      tab: '03 Guard',
+      kicker: '03 / 06 // REFLECT GUARD',
+      heading: 'Guard：1DMG抑止＋回復＋S字軌道変化',
+      body: '敵の攻撃パルスを吸収無効化して返します。火力は1固定ですが、HP回復とランダムS-WAVE/L-WAVE軌道変化で相手のタイミングを崩せます。',
+      lore: '※相手が撃ったWAVE弾をGuardで返すと、10%相当の端数チップダメージを受ける場合があります。',
+      marker: { left: '2%', top: '76%', width: '31%', height: '20%' },
+      tag: 'GUARD / S-WAVE',
+      enemy: '三銃士・甲（剛盾）',
+      highlightPad: 'padGuard'
+    },
+    {
+      tab: '04 CHARGE',
+      kicker: '04 / 06 // 2-STAGE CHARGE',
+      heading: 'CHARGE：長押しキャッチ＆2段階解放',
+      body: 'SPゲージ（Lock→LEVEL1→LEVEL2→MAX）解放中に長押しでキャッチ＆溜め。1段階（黄）→2段階（赤）で離すと高威力WAVEを撃ち返せます。抱えすぎるとBURST被弾！',
+      lore: '旧WAVE表記はCHARGEに統一。三銃士・丙やTruecoreはMAXチャージを軸に迫ってきます。',
+      marker: { left: '34.5%', top: '76%', width: '31%', height: '20%' },
+      tag: 'HOLD & RELEASE',
+      enemy: '三銃士・丙（焔砲）',
+      highlightPad: 'padCharge'
+    },
+    {
+      tab: '05 Attack',
+      kicker: '05 / 06 // NORMAL ATTACK',
+      heading: 'Attack：テンポ維持と確実な打ち返し',
+      body: 'タップで即座に押し返す基準装備。ゲージ溜めやラリーの主導権維持に有効で、目押し次第ではAttack中心でも押し切れます。',
+      lore: 'L/Rボタンまたはオプションから左右レイアウトを反転できます。',
+      marker: { left: '67%', top: '76%', width: '31%', height: '20%' },
+      tag: 'TAP RETURN',
+      enemy: 'AFTERBURNER',
+      highlightPad: 'padAttack'
+    },
+    {
+      tab: '06 モード/DJ',
+      kicker: '06 / 06 // MODES & UNLOCK',
+      heading: '3モード＋通信2本先取＋ALL COMPLETE特典',
+      body: 'ビギナー（1球）／バスター（2球・REMIX解禁）／ハードサバイバル（全7戦・第2形態・回復なし）。通信対戦は2本先取（最大3戦）。',
+      lore: 'バスターでALL COMPLETEを達成すると、オプションのサウンドテストとDJスタジオが開放されます。',
+      marker: { left: '3%', top: '2%', width: '94%', height: '13%' },
+      tag: 'HP & STATUS',
+      enemy: 'Truecore Remix',
+      highlightPad: null
+    }
+  ];
+  let howtoIdx = 0;
+  function renderHowto() {
+    const tabsEl = document.getElementById('howtoTabs');
+    tabsEl.innerHTML = '';
+    HOWTO_STEPS.forEach((st, i) => {
+      const b = document.createElement('button');
+      b.className = 'howto-tab' + (i === howtoIdx ? ' active' : '');
+      b.textContent = st.tab;
+      b.onclick = () => { howtoIdx = i; renderHowto(); };
+      tabsEl.appendChild(b);
+    });
+    const st = HOWTO_STEPS[howtoIdx];
+    const mk = document.getElementById('howtoMarker');
+    mk.style.left = st.marker.left; mk.style.top = st.marker.top; mk.style.width = st.marker.width; mk.style.height = st.marker.height;
+    document.getElementById('howtoMarkerTag').textContent = st.tag;
+    document.getElementById('howtoEnemy').textContent = st.enemy;
+    document.getElementById('howtoKicker').textContent = st.kicker;
+    document.getElementById('howtoHeading').textContent = st.heading;
+    document.getElementById('howtoBody').textContent = st.body;
+    document.getElementById('howtoLore').textContent = st.lore;
+    ['padGuard', 'padCharge', 'padAttack'].forEach(id => {
+      const el = document.getElementById(id);
+      el.style.boxShadow = st.highlightPad === id ? '0 0 14px rgba(255,213,79,0.75)' : 'none';
+    });
+    document.getElementById('howtoPrevBtn').disabled = howtoIdx === 0;
+    document.getElementById('howtoNextBtn').textContent = howtoIdx === HOWTO_STEPS.length - 1 ? 'TITLEへ戻る' : '次へ →';
+  }
+  document.getElementById('goHowtoBtn').onclick = () => { stopSoundPreview(); howtoIdx = 0; renderHowto(); showScreen('howto'); };
+  document.getElementById('backFromHowtoBtn').onclick = () => showScreen('title');
+  document.getElementById('howtoPrevBtn').onclick = () => { if (howtoIdx > 0) { howtoIdx--; renderHowto(); } };
+  document.getElementById('howtoNextBtn').onclick = () => { if (howtoIdx < HOWTO_STEPS.length - 1) { howtoIdx++; renderHowto(); } else showScreen('title'); };
+
   function syncNetModeButtons() { document.getElementById('netModeBeginnerBtn').classList.toggle('active', netBaseMode !== 'buster'); document.getElementById('netModeBusterBtn').classList.toggle('active', netBaseMode === 'buster'); }
   function setNetBaseMode(m) { netBaseMode = m; gameMode = m; syncNetModeButtons(); updateNetSummary(); peerNet.send({ type: 'ready_sync', ready: myReady, mode: netBaseMode, trackId: selectedTrack.id }); }
   function clearBanner() { if (bannerTimer) { clearTimeout(bannerTimer); bannerTimer = null; } banner.classList.remove('active', 'boss-alert'); bannerTitle.classList.remove('slide-in'); }
@@ -690,14 +853,8 @@
     if (!s2) toneAt(0, 260 + p * 320, 0.052, 'sawtooth', 0.085 + p * 0.05, 340 + p * 380, 2600);
     else { const f = 440 * Math.pow(2, p * 2.25); toneAt(0, f, 0.046, 'square', 0.10 + p * 0.06, f * 1.22, 5400); toneAt(0, f * 0.5, 0.04, 'sawtooth', 0.07, f * 0.65); }
   };
-  const seEnemyChargeStart = (isMax) => {
-    toneAt(0, isMax ? 240 : 190, 0.14, 'sawtooth', 0.16, isMax ? 720 : 420, 3200, 0);
-    toneAt(0.04, isMax ? 960 : 640, 0.11, 'square', 0.10, isMax ? 1440 : 880, 4600, 0);
-  };
-  const seEnemyCharging = (p, isMax) => {
-    const base = isMax ? 520 : 340;
-    toneAt(0, base + p * 360, 0.045, 'sawtooth', 0.08 + p * 0.05, base * 1.35, 3800, 0);
-  };
+  const seEnemyChargeStart = (isMax) => { toneAt(0, isMax ? 240 : 190, 0.14, 'sawtooth', 0.16, isMax ? 720 : 420, 3200, 0); toneAt(0.04, isMax ? 960 : 640, 0.11, 'square', 0.10, isMax ? 1440 : 880, 4600, 0); };
+  const seEnemyCharging = (p, isMax) => { const base = isMax ? 520 : 340; toneAt(0, base + p * 360, 0.045, 'sawtooth', 0.08 + p * 0.05, base * 1.35, 3800, 0); };
   const seDangerTick = (p = 0.85) => { const f = 1480 + p * 920; toneAt(0, f, 0.036, 'square', 0.12, f * 1.25, 6400); toneAt(0.018, f * 0.5, 0.03, 'sawtooth', 0.09, f * 0.45); };
   const seBurst = () => { toneAt(0, 1480, 0.09, 'sawtooth', 0.30, 88, 4200); toneAt(0.02, 420, 0.42, 'square', 0.28, 32, 1600); toneAt(0, 140, 0.48, 'sawtooth', 0.34, 24, 480); };
   const seChargeShot = () => { toneAt(0, 220, 0.28, 'sawtooth', 0.25, 1480, 4200); toneAt(0.02, 660, 0.22, 'square', 0.14, 1760); };
@@ -884,7 +1041,7 @@
   const slotToEquip = s => leftHanded ? 2 - s : s;
 
   function makeBall(id, x, y, speedMult = 1) {
-    return { id, x, y, dir: 1, speed: PULSE_SPEC.normal.speed * speedMult, atk: PULSE_SPEC.normal.atk, type: 'normal', chargeReq: false, waveLv: 0, waveLockX: x, curve: 0, sAmp: 0, sFreq: 3.2, sPhase: 0, caught: false, catchGrade: 'good', trail: [] };
+    return { id, x, y, dir: 1, speed: PULSE_SPEC.normal.speed * speedMult, atk: PULSE_SPEC.normal.atk, type: 'normal', chargeReq: false, waveLv: 0, curve: 0, sAmp: 0, sFreq: 3.2, sPhase: 0, caught: false, catchGrade: 'good', trail: [] };
   }
   function resetBalls() {
     const twoBalls = isRemixActive();
@@ -1059,17 +1216,17 @@
       playerHp = Math.min(PLAYER_MAX_HP, playerHp + healAmt);
       assignRandomSWave(b); seReflectGuard();
       const ampTag = b.sAmp >= 0.18 ? 'L-WAVE' : 'S-WAVE';
-      if (chipDmg > 0) { if (applyDamage('player', chipDmg, 'WAVE CHIP', PULSE_COLORS.wave, 7, 0.03, b)) return; setJudge(`${grade === 'just' ? 'JUST' : 'GOOD'} GUARD ${ampTag} +${healAmt} (CHIP -${chipDmg})`, PULSE_COLORS.guard, PULSE_COLORS.guard, 5, 0.02); }
+      if (chipDmg > 0) { if (applyDamage('player', chipDmg, 'CHIP', PULSE_COLORS.wave, 7, 0.03, b)) return; setJudge(`${grade === 'just' ? 'JUST' : 'GOOD'} GUARD ${ampTag} +${healAmt} (CHIP -${chipDmg})`, PULSE_COLORS.guard, PULSE_COLORS.guard, 5, 0.02); }
       else setJudge(`${grade === 'just' ? 'JUST' : 'GOOD'} GUARD ${ampTag} +${healAmt}`, PULSE_COLORS.guard, PULSE_COLORS.guard, 5, 0.02);
     } else if (res.isWave) {
       seChargeShot();
       spawnSparks(W * 0.5, hitY, PULSE_COLORS.wave, 18 + res.lv * 8);
-      if (chipDmg > 0) { if (applyDamage('player', chipDmg, 'WAVE CHIP', PULSE_COLORS.wave, 7, 0.03, b)) return; setJudge(`${waveEval ? waveEval.tier : 'WAVE'} (${res.atk}) CHIP -${chipDmg}`, PULSE_COLORS.wave, PULSE_COLORS.wave, 7 + res.lv * 2, 0.03); }
-      else setJudge(`${waveEval ? waveEval.tier : 'WAVE'} (${res.atk})`, PULSE_COLORS.wave, PULSE_COLORS.wave, 7 + res.lv * 2, 0.03);
+      if (chipDmg > 0) { if (applyDamage('player', chipDmg, 'CHIP', PULSE_COLORS.wave, 7, 0.03, b)) return; setJudge(`${waveEval ? waveEval.tier : 'CHARGE'} (${res.atk}) CHIP -${chipDmg}`, PULSE_COLORS.wave, PULSE_COLORS.wave, 7 + res.lv * 2, 0.03); }
+      else setJudge(`${waveEval ? waveEval.tier : 'CHARGE'} (${res.atk})`, PULSE_COLORS.wave, PULSE_COLORS.wave, 7 + res.lv * 2, 0.03);
     } else {
       if (equipIdx === 1 && !(waveEval && waveEval.ok)) seFallback();
       seNormalShot();
-      if (chipDmg > 0) { if (applyDamage('player', chipDmg, 'WAVE CHIP', PULSE_COLORS.wave, 7, 0.03, b)) return; setJudge(`${grade === 'just' ? 'JUST' : 'GOOD'} ATTACK (${res.atk}) CHIP -${chipDmg}`, PULSE_COLORS.normal); }
+      if (chipDmg > 0) { if (applyDamage('player', chipDmg, 'CHIP', PULSE_COLORS.wave, 7, 0.03, b)) return; setJudge(`${grade === 'just' ? 'JUST' : 'GOOD'} ATTACK (${res.atk}) CHIP -${chipDmg}`, PULSE_COLORS.normal); }
       else setJudge(`${grade === 'just' ? 'JUST' : 'GOOD'} ATTACK (${res.atk})`, PULSE_COLORS.normal);
     }
     Object.assign(b, { dir: -1, y: Math.min(0.84, Math.max(jb.judgeY, b.y)), type: res.type, speed: res.speed, atk: res.atk, chargeReq: res.chargeReq, waveLv: res.isWave ? Math.max(2, res.lv) : 0, curve: equipIdx === 0 ? b.curve : 0, x: outX, catchGrade: 'good' });
@@ -1084,7 +1241,7 @@
     if (getCaughtBall()) { activePointer = { id: e.pointerId, startY: y, equipIdx, triggeredFlick: false }; held[equipIdx] = true; chargeTime[equipIdx] = 0; chargeSeTick = 0; standbyNotified = false; return; }
     const pIdx = getPriorityIncomingIndex();
     if (pIdx < 0) { setJudge('OUTSIDE JUDGE AREA', '#64748b'); return; }
-    if (equipIdx === 1 && !canUseChargeShot()) { seLocked(); setJudge('WAVE LOCKED (Lock)', '#64748b', '#64748b', 2, 0); return; }
+    if (equipIdx === 1 && !canUseChargeShot()) { seLocked(); setJudge('CHARGE LOCKED (Lock)', '#64748b', '#64748b', 2, 0); return; }
     const b = balls[pIdx], ev = evaluateJudgeLine(b);
     activePointer = { id: e.pointerId, startY: y, equipIdx, triggeredFlick: false }; held[equipIdx] = true; chargeTime[equipIdx] = 0; chargeSeTick = 0; standbyNotified = false;
     b.catchGrade = ev.grade;
@@ -1125,7 +1282,7 @@
     const res = resolveSharedEquipShot(enemyEquip, equipIdx, grade, enemyHp, ENEMY_MAX_HP, rallyCount, chargeEval, atkMult);
     enemyPendingBall = null; enemyEquip.charging = false; enemyEquip.chargeTime = 0; enemyEquip.maxReady = false; rallyCount++; b.trail = [];
     if (equipIdx === 0) { enemyHp = Math.min(ENEMY_MAX_HP, enemyHp + Math.max(res.heal, prof.healOnGuard || 10)); assignRandomSWave(b); setJudge(`${selectedTrack.name} GUARD!`, PULSE_COLORS.guard); }
-    else if (res.isWave) { spawnSparks(W * enemyX, oppY, PULSE_COLORS.wave, 14); setJudge(`${selectedTrack.name} MAX SHOT (${res.atk})`, '#ff9100'); }
+    else if (res.isWave) { spawnSparks(W * enemyX, oppY, PULSE_COLORS.wave, 14); setJudge(`${selectedTrack.name} MAX CHARGE (${res.atk})`, '#ff9100'); }
     else setJudge(`${selectedTrack.name} SHOT (${res.atk})`, PULSE_COLORS.normal);
     Object.assign(b, { x: enemyX, waveLockX: enemyX, y: 0.09, dir: 1, speed: res.speed * speedMult, atk: res.atk, type: res.type, chargeReq: res.chargeReq, waveLv: res.isWave ? 2 : 0, curve: equipIdx === 0 ? 100 : 0, caught: false, catchGrade: 'good' });
     updateHud();
@@ -1233,7 +1390,7 @@
     ctx.restore();
   }
   function drawYokeControls() {
-    const labels = ['Guard', 'WAVE', 'Attack'], subs = ['▲ 1DMG / S-WAVE', 'HOLD / 2-STAGE', 'TAP / RETURN'], cols = [PULSE_COLORS.guard, PULSE_COLORS.wave, PULSE_COLORS.normal];
+    const labels = ['Guard', 'CHARGE', 'Attack'], subs = ['▲ 1DMG / S-WAVE', 'HOLD / 2-STAGE', 'TAP / RETURN'], cols = [PULSE_COLORS.guard, PULSE_COLORS.wave, PULSE_COLORS.normal];
     for (let slot = 0; slot < 3; slot++) {
       const eq = slotToEquip(slot), rc = getYokeSlotRect(slot), isH = held[eq], col = cols[eq];
       ctx.save(); ctx.fillStyle = isH ? 'rgba(255,255,255,0.18)' : (rc.isCenter ? 'rgba(15,23,42,0.72)' : 'rgba(12,22,42,0.86)');
@@ -1299,7 +1456,7 @@
     const caught = getCaughtBall(), inChargeStage2 = !!(caught && !countdownActive && chargeTime[1] >= CHARGE_STAGE1_SEC), simDt = dt * (inChargeStage2 ? CHARGE_STAGE2_SLOW : 1.0);
     if (caught && !countdownActive) {
       const ct = chargeTime[1];
-      if (!standbyNotified && ct >= CHARGE_STAGE1_SEC) { standbyNotified = true; seStandbyReady(); setJudge('WAVE READY', PULSE_COLORS.wave); }
+      if (!standbyNotified && ct >= CHARGE_STAGE1_SEC) { standbyNotified = true; seStandbyReady(); setJudge('CHARGE READY', PULSE_COLORS.wave); }
       if (ct >= CHARGE_STAGE1_SEC + CHARGE_STAGE2_SEC) { triggerChargeBurst(caught); rafId = requestAnimationFrame(loop); return; }
       const p = inChargeStage2 ? (ct - CHARGE_STAGE1_SEC) / CHARGE_STAGE2_SEC : ct / CHARGE_STAGE1_SEC;
       chargeSeTick += rawDt; if (chargeSeTick >= (inChargeStage2 ? Math.max(0.032, 0.095 - p * 0.062) : 0.085)) { chargeSeTick = 0; if (inChargeStage2 && p > 0.78) seDangerTick(p); else seCharging(inChargeStage2, p); }
