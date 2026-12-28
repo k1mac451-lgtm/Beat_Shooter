@@ -99,7 +99,7 @@
       <span class="lamp" id="stageLamp">STG 1/3</span>
       <span class="lamp" id="modeLamp">BEGINNER</span>
       <span class="lamp" id="phaseLamp" style="border-left-color:#ff2a85; display:none;">PHASE 1</span>
-      <span class="lamp" id="superLamp" style="border-left-color:#ffd54f; color:#ffd54f;">SP 0%</span>
+      <span class="lamp" id="superLamp" style="border-left-color:#ffd54f; color:#ffd54f;">Lock</span>
       <span id="judgeText" style="color:#ffd54f;">STANDBY</span>
     </div>
   </div>
@@ -300,6 +300,14 @@
   const DEG_MUL = [0, 1.0, 1.1892, 1.3348, 1.4983, 1.7818, 2.0];
   const DEG_LBL = ['--', 'R', 'b3', '4', '5', 'b7', '8va'];
 
+  const SUPER_LABELS = ['Lock', 'LEVEL1', 'LEVEL2', 'MAX'];
+  const getSuperLabel = (lv) => SUPER_LABELS[Math.max(0, Math.min(3, lv))];
+  const calcWaveChipDamage = (ball) => {
+    if (!ball || ball.type !== 'wave') return 0;
+    const base = Math.max(ball.atk || 0, PULSE_SPEC.wave.missDmg);
+    return Math.max(1, Math.ceil(base * 0.10));
+  };
+
   // =========================================================================
   // 共通装備レスポンス＆敵AI差別化プロファイル
   // =========================================================================
@@ -307,7 +315,6 @@
     blitz:          { weightScale: 1.00, atkMult: 1.00, speedMult: 1.00, maxChargeOnly: false, guardChance: 0.22, chargeChance: 0.45, healOnGuard: 10 },
     volt:           { weightScale: 0.90, atkMult: 1.08, speedMult: 1.06, maxChargeOnly: false, guardChance: 0.18, chargeChance: 0.58, healOnGuard: 12 },
     afterburner:    { weightScale: 0.85, atkMult: 1.14, speedMult: 1.12, maxChargeOnly: false, guardChance: 0.15, chargeChance: 0.65, healOnGuard: 12 },
-    // ボス三銃士：装備仕様は共通、ロジック＆チート補正で差別化
     trio_1:         { weightScale: 1.15, atkMult: 1.35, speedMult: 0.92, maxChargeOnly: false, guardChance: 0.55, chargeChance: 0.72, healOnGuard: 20, label: '剛盾・MAX重撃' },
     trio_2:         { weightScale: 0.72, atkMult: 1.45, speedMult: 1.24, maxChargeOnly: false, guardChance: 0.32, chargeChance: 0.80, healOnGuard: 14, label: '迅技・高速チャージ' },
     trio_3:         { weightScale: 0.95, atkMult: 2.10, speedMult: 1.18, maxChargeOnly: true,  guardChance: 0.10, chargeChance: 0.95, healOnGuard: 8,  label: '焔砲・MAX限定チート砲' },
@@ -331,7 +338,7 @@
 
   function getEquipSuperLevel(state, hp, maxHp) {
     if (!state.isEnemy && hp <= maxHp * 0.35) return 3;
-    return Math.floor(state.superGauge / 100);
+    return Math.min(3, Math.floor(state.superGauge / 100));
   }
 
   function evalSharedCharge(tSec, grade = 'good', alreadyMax = false, weightScale = 1.0) {
@@ -355,7 +362,6 @@
     const ramp = 1 + Math.min(0.45, rallyCount * 0.025);
 
     if (equipIdx === 0) {
-      // リフレクトガード（自機・敵機共通レスポンス）
       state.guardStreak++;
       const healBase = state.isEnemy ? 14 : PULSE_SPEC.normal.missDmg;
       const healAmt = Math.max(4, Math.round(healBase * (state.guardStreak === 1 ? 1.0 : state.guardStreak === 2 ? 0.55 : 0.30) * (isJust ? 1.35 : 0.90)));
@@ -594,7 +600,7 @@
   document.getElementById('readyToggleBtn').onclick = () => { myReady = !myReady; setNetStep(myReady ? 3 : 2); updateNetSummary(); peerNet.send({ type: 'ready_sync', ready: myReady, mode: netBaseMode, trackId: selectedTrack.id }); };
   document.getElementById('netStartBtn').onclick = () => { netMatchActive = true; netWins = 0; netLosses = 0; currentStageNum = 1; gameMode = netBaseMode; startStageMatch(); };
 
-  // --- Audio (Suite BGM + Hard Edition + DJ Filter) ---
+  // --- Audio ---
   let audioCtx = null, noiseBuf = null, masterGain = null, masterFilter = null, bgmTimer = 0, bgmStep = 0;
   let endingActive = false, endingTimer = 0, endingStep = 0, endingLoops = 0;
   let previewRemix = false, previewLoop = true, previewAll = false, previewTimer = null, previewStep = 0;
@@ -1038,9 +1044,8 @@
     phEl.textContent = survivalPhase === 2 ? 'PHASE 2 REMIX' : 'PHASE 1';
     const spEl = document.getElementById('superLamp');
     if (spEl) {
-      const desperate = playerHp <= PLAYER_MAX_HP * 0.35, lv = getSuperLevel(), rem = Math.round(playerEquip.superGauge % 100);
-      const lvName = lv >= 3 ? 'MAX' : (lv === 2 ? 'レベル２' : (lv === 1 ? 'レベル１' : 'レベル０'));
-      spEl.textContent = desperate ? 'MAX (LIMIT!)' : (lv >= 3 ? 'MAX!' : `${lvName} (${rem}%)`);
+      const lv = getSuperLevel(), label = getSuperLabel(lv), rem = Math.round(playerEquip.superGauge % 100);
+      spEl.textContent = lv === 0 ? 'Lock' : (lv >= 3 ? 'MAX' : `${label} (${rem}%)`);
       spEl.style.color = lv >= 1 ? '#ffd54f' : '#94a3b8';
     }
     document.getElementById('judgeText').textContent = judgeLabel; document.getElementById('judgeText').style.color = judgeCol;
@@ -1175,7 +1180,9 @@
   }
   function launchBall(b, equipIdx, waveEval = null) {
     if (matchEnded) return; rallyCount++; b.caught = false; b.trail = []; standbyNotified = false;
-    const incomingSpec = PULSE_SPEC[b.type] || PULSE_SPEC.normal;
+    const incomingType = b.type;
+    const incomingSpec = PULSE_SPEC[incomingType] || PULSE_SPEC.normal;
+    const chipDmg = calcWaveChipDamage(b);
     const grade = b.catchGrade || evaluateJudgeLine(b).grade;
     const jb = getJudgeBounds();
     const outX = 0.25 + equipIdx * 0.25;
@@ -1186,16 +1193,32 @@
       playerHp = Math.min(PLAYER_MAX_HP, playerHp + healAmt);
       assignRandomSWave(b);
       const ampTag = b.sAmp >= 0.18 ? 'L-WAVE' : 'S-WAVE';
-      seReflectGuard(); setJudge(`${grade === 'just' ? 'JUST' : 'GOOD'} GUARD ${ampTag} +${healAmt}`, PULSE_COLORS.guard, PULSE_COLORS.guard, 5, 0.02);
+      seReflectGuard();
+      if (chipDmg > 0) {
+        if (applyDamage('player', chipDmg, 'WAVE CHIP', PULSE_COLORS.wave, 7, 0.03, b)) return;
+        setJudge(`${grade === 'just' ? 'JUST' : 'GOOD'} GUARD ${ampTag} +${healAmt} (CHIP -${chipDmg})`, PULSE_COLORS.guard, PULSE_COLORS.guard, 5, 0.02);
+      } else {
+        setJudge(`${grade === 'just' ? 'JUST' : 'GOOD'} GUARD ${ampTag} +${healAmt}`, PULSE_COLORS.guard, PULSE_COLORS.guard, 5, 0.02);
+      }
     } else if (res.isWave) {
       seChargeShot();
       waveBeams.push({ x1: W * 0.5, y1: hitY, x2: W * enemyX, y2: oppY, life: 0.42, maxLife: 0.42, col: res.lv >= 3 ? '#ffffff' : PULSE_COLORS.wave, width: 20 + res.lv * 10 });
       spawnSparks(W * 0.5, hitY, PULSE_COLORS.wave, 18 + res.lv * 8);
-      setJudge(`${waveEval ? waveEval.tier : 'WAVE'} (${res.atk})`, PULSE_COLORS.wave, PULSE_COLORS.wave, 7 + res.lv * 2, 0.03);
+      if (chipDmg > 0) {
+        if (applyDamage('player', chipDmg, 'WAVE CHIP', PULSE_COLORS.wave, 7, 0.03, b)) return;
+        setJudge(`${waveEval ? waveEval.tier : 'WAVE'} (${res.atk}) CHIP -${chipDmg}`, PULSE_COLORS.wave, PULSE_COLORS.wave, 7 + res.lv * 2, 0.03);
+      } else {
+        setJudge(`${waveEval ? waveEval.tier : 'WAVE'} (${res.atk})`, PULSE_COLORS.wave, PULSE_COLORS.wave, 7 + res.lv * 2, 0.03);
+      }
     } else {
       if (equipIdx === 1 && !(waveEval && waveEval.ok)) seFallback();
       seNormalShot();
-      setJudge(`${grade === 'just' ? 'JUST' : 'GOOD'} ATTACK (${res.atk})`, PULSE_COLORS.normal);
+      if (chipDmg > 0) {
+        if (applyDamage('player', chipDmg, 'WAVE CHIP', PULSE_COLORS.wave, 7, 0.03, b)) return;
+        setJudge(`${grade === 'just' ? 'JUST' : 'GOOD'} ATTACK (${res.atk}) CHIP -${chipDmg}`, PULSE_COLORS.normal);
+      } else {
+        setJudge(`${grade === 'just' ? 'JUST' : 'GOOD'} ATTACK (${res.atk})`, PULSE_COLORS.normal);
+      }
     }
     Object.assign(b, { dir: -1, y: Math.min(0.84, Math.max(jb.judgeY, b.y)), type: res.type, speed: res.speed, atk: res.atk, chargeReq: res.chargeReq, curve: equipIdx === 0 ? b.curve : 0, x: outX, catchGrade: 'good' });
     peerNet.send({ type: 'rally_sync', seq: ++peerNet.seq, ballIdx: b.id || 0, x: outX, ballType: res.type, speed: res.speed, atk: res.atk, chargeReq: res.chargeReq });
@@ -1209,7 +1232,7 @@
     if (getCaughtBall()) { activePointer = { id: e.pointerId, startY: y, equipIdx, triggeredFlick: false }; held[equipIdx] = true; chargeTime[equipIdx] = 0; chargeSeTick = 0; standbyNotified = false; return; }
     const pIdx = getPriorityIncomingIndex();
     if (pIdx < 0) { setJudge('OUTSIDE JUDGE AREA', '#64748b'); return; }
-    if (equipIdx === 1 && !canUseChargeShot()) { seLocked(); setJudge('WAVE LOCKED (SP)', '#64748b', '#64748b', 2, 0); return; }
+    if (equipIdx === 1 && !canUseChargeShot()) { seLocked(); setJudge('WAVE LOCKED (Lock)', '#64748b', '#64748b', 2, 0); return; }
     const b = balls[pIdx], ev = evaluateJudgeLine(b);
     activePointer = { id: e.pointerId, startY: y, equipIdx, triggeredFlick: false }; held[equipIdx] = true; chargeTime[equipIdx] = 0; chargeSeTick = 0; standbyNotified = false;
     b.catchGrade = ev.grade;
@@ -1263,7 +1286,6 @@
     let equipIdx = enemyChargeTargetEquip;
     let chargeEval = evalSharedCharge(enemyEquip.chargeTime, grade, enemyEquip.maxReady, enemyEquip.weightScale);
 
-    // 「MAXチャージでしか撃ってこない」特徴（丙・Truecore・Remix）
     if (equipIdx === 1 && prof.maxChargeOnly && !chargeEval.isMax) {
       enemyEquip.chargeTime = CHARGE_STAGE1_SEC * enemyEquip.weightScale;
       enemyEquip.maxReady = true;
@@ -1386,17 +1408,17 @@
     ctx.beginPath(); ctx.arc(cx, cy, 24 + p2 * 12, ts * 0.006, ts * 0.006 + Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
   }
   function drawTwoStageChargeGauge(tSec, active, catchGrade = 'good') {
-    const gw = Math.min(296, W * 0.78), gh = 18, gx = (W - gw) * 0.5, gy = H * 0.718, unlocked = canUseChargeShot(), desperate = playerHp <= PLAYER_MAX_HP * 0.35;
+    const gw = Math.min(296, W * 0.78), gh = 18, gx = (W - gw) * 0.5, gy = H * 0.718, unlocked = canUseChargeShot(), lv = getSuperLevel(), lvLabel = getSuperLabel(lv);
     ctx.save(); ctx.fillStyle = 'rgba(4,8,18,0.92)'; ctx.fillRect(gx - 3, gy - 3, gw + 6, gh + 6);
     if (!active) {
-      const lv = getSuperLevel(), ratio = desperate ? 1 : Math.min(1, playerEquip.superGauge / 300);
+      const ratio = lv >= 3 ? 1 : Math.min(1, playerEquip.superGauge / 300);
       ctx.strokeStyle = unlocked ? '#ffd54f' : 'rgba(148,163,184,0.45)'; ctx.strokeRect(gx - 3, gy - 3, gw + 6, gh + 6);
       const grad = ctx.createLinearGradient(gx, gy, gx + gw, gy);
-      if (desperate || lv >= 3) { grad.addColorStop(0, '#ff2a85'); grad.addColorStop(1, '#ffd54f'); } else { grad.addColorStop(0, '#0284c7'); grad.addColorStop(1, '#ffd54f'); }
+      if (lv >= 3) { grad.addColorStop(0, '#ff2a85'); grad.addColorStop(1, '#ffd54f'); } else { grad.addColorStop(0, '#0284c7'); grad.addColorStop(1, '#ffd54f'); }
       ctx.fillStyle = grad; ctx.fillRect(gx, gy, gw * ratio, gh);
       ctx.strokeStyle = 'rgba(255,255,255,0.65)'; [1/3, 2/3].forEach(f => { const lx = gx + gw * f; ctx.beginPath(); ctx.moveTo(lx, gy - 3); ctx.lineTo(lx, gy + gh + 3); ctx.stroke(); });
       ctx.fillStyle = unlocked ? '#050814' : '#e2e8f0'; ctx.font = '900 9.5px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(desperate ? 'LIMITER RELEASED — AUTO MAX' : (lv >= 3 ? 'MAX — AUTO RELEASE' : `SP LV.${lv} (NO-SELECT)`), W * 0.5, gy + 12.5);
+      ctx.fillText(lvLabel, W * 0.5, gy + 12.5);
       ctx.restore(); return;
     }
     const inStage2 = tSec >= CHARGE_STAGE1_SEC, p1 = Math.min(1, tSec / CHARGE_STAGE1_SEC), p2 = inStage2 ? Math.min(1, (tSec - CHARGE_STAGE1_SEC) / CHARGE_STAGE2_SEC) : 0, blink = Math.floor(frameTs / 65) % 2 === 0;
@@ -1443,7 +1465,6 @@
     enemyX = 0.5 + Math.sin(ts * 0.0022) * 0.22;
     for (let i = 0; i < 3; i++) if (held[i]) chargeTime[i] += rawDt;
 
-    // 敵チャージウェイト進行（共通装備レスポンス）
     if (!countdownActive && enemyPendingBall && dt > 0) {
       enemyChargeTimer += dt;
       enemyEquip.chargeTime = enemyChargeTimer;
@@ -1474,8 +1495,15 @@
         else dx = Math.sin(b.y * Math.PI * 2) * 0.14 * simDt;
         b.x = Math.max(0.14, Math.min(0.86, b.x + dx));
         b.trail.push({ x: b.x, y: b.y, col: PULSE_COLORS[b.type] || PULSE_COLORS.normal }); if (b.trail.length > 7) b.trail.shift();
-        if (b.dir === 1 && b.y > 1.08) { if (applyDamage('player', (PULSE_SPEC[b.type] || PULSE_SPEC.normal).missDmg, 'MISS', PULSE_COLORS.normal, 10, 0.06, b)) { rafId = requestAnimationFrame(loop); return; } Object.assign(b, { dir: -1, y: 0.88, type: 'normal', atk: PULSE_SPEC.normal.atk, chargeReq: false, curve: 0, sAmp: 0, catchGrade: 'good' }); }
-        if (b.dir === -1 && b.y < 0.08) { if (peerNet.connected) { b.dir = 1; b.y = 0.09; } else { if (applyDamage('enemy', b.type === 'guard' ? 1 : (b.atk || PULSE_SPEC[b.type].atk), 'HIT', '#00e5ff', 4, 0.02, b)) { rafId = requestAnimationFrame(loop); return; } aiReturn(b); } }
+        if (b.dir === 1 && b.y > 1.08) {
+          const missDmg = Math.max((PULSE_SPEC[b.type] || PULSE_SPEC.normal).missDmg, b.type === 'wave' ? (b.atk || 0) : 0);
+          if (applyDamage('player', missDmg, 'MISS', PULSE_COLORS.normal, 10, 0.06, b)) { rafId = requestAnimationFrame(loop); return; }
+          Object.assign(b, { dir: -1, y: 0.88, type: 'normal', atk: PULSE_SPEC.normal.atk, chargeReq: false, curve: 0, sAmp: 0, catchGrade: 'good' });
+        }
+        if (b.dir === -1 && b.y < 0.08) {
+          if (peerNet.connected) { b.dir = 1; b.y = 0.09; }
+          else { if (applyDamage('enemy', b.type === 'guard' ? 1 : (b.atk || PULSE_SPEC[b.type].atk), 'HIT', '#00e5ff', 4, 0.02, b)) { rafId = requestAnimationFrame(loop); return; } aiReturn(b); }
+        }
       }
     }
     ctx.save();
