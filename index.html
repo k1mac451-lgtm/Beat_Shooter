@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Beat Shooter 2 v3.3.0 (DJ Sequencer & Hard Edition)</title>
+<title>Beat Shooter 2 v3.4.0 (Complete + DJ Sequencer)</title>
 <style>
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #03050d; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; touch-action: none; color: #fff; }
@@ -48,23 +48,36 @@
   .box { background: rgba(12,20,40,0.92); border: 1px solid rgba(138,180,232,0.28); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 7px; }
   .box-title { font-size: 11px; font-weight: 900; color: #ffd54f; letter-spacing: 0.8px; }
   .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .cards { display: flex; flex-direction: column; gap: 6px; }
+  .card { display: flex; justify-content: space-between; align-items: center; padding: 9px 12px; border-radius: 9px; border: 1px solid rgba(138,180,232,0.28); background: rgba(17,29,56,0.92); color: #fff; cursor: pointer; text-align: left; }
+  .card.locked { opacity: 0.45; cursor: not-allowed; }
+  .card-title { font-size: 12px; font-weight: 900; }
+  .card-sub { font-size: 10px; color: #9fb8d9; margin-top: 2px; }
   .status { font-size: 10px; color: #94a3b8; text-align: center; word-break: break-all; line-height: 1.5; }
   .hdr { display: flex; justify-content: space-between; align-items: center; }
   .hdr-title { font-size: 14px; font-weight: 900; color: #ffd54f; }
+  .legend { display: flex; justify-content: space-around; font-size: 10px; font-weight: 800; }
 
   /* DJ Sequencer UI */
   .dj-grid { display: flex; flex-direction: column; gap: 4px; }
   .dj-row { display: grid; grid-template-columns: 44px repeat(16, 1fr); gap: 2px; align-items: center; }
+  .dj-row-8 { display: grid; grid-template-columns: 44px repeat(8, 1fr); gap: 3px; align-items: center; }
   .dj-lbl { font-size: 9px; font-weight: 900; color: #cbd5e1; }
   .step-btn { height: 22px; border-radius: 3px; border: 1px solid rgba(148,163,184,0.25); background: rgba(15,23,42,0.85); cursor: pointer; padding: 0; }
   .step-btn.on { background: #38bdf8; border-color: #bae6fd; }
   .step-btn.snare.on { background: #ff2a85; border-color: #fbcfe8; }
   .step-btn.hat.on { background: #ffd54f; border-color: #fef08a; }
   .step-btn.cur { outline: 2px solid #ffffff; }
+  .note-btn { height: 26px; border-radius: 5px; border: 1px solid rgba(148,163,184,0.3); background: rgba(15,23,42,0.9); color: #cbd5e1; font-size: 9px; font-weight: 900; cursor: pointer; padding: 0; }
+  .note-btn.bass { border-color: rgba(56,189,248,0.5); color: #7dd3fc; }
+  .note-btn.arp { border-color: rgba(255,213,79,0.5); color: #fde047; }
+  .note-btn.rest { opacity: 0.4; }
+  .note-btn.cur { outline: 2px solid #ffffff; }
   .mute-btn { padding: 5px 7px; font-size: 10px; font-weight: 900; border-radius: 6px; border: 1px solid rgba(148,163,184,0.35); background: rgba(15,23,42,0.9); color: #38bdf8; cursor: pointer; }
   .mute-btn.muted { color: #64748b; border-color: rgba(100,116,139,0.35); text-decoration: line-through; }
   .ctl-lbl { font-size: 10px; color: #cbd5e1; display: flex; align-items: center; gap: 4px; flex: 1; }
   .ctl-lbl input[type="range"] { flex: 1; }
+  textarea.json-io { width: 100%; height: 54px; border-radius: 8px; border: 1px solid rgba(148,163,184,0.3); background: #070c1a; color: #cbd5e1; font-size: 10px; padding: 6px; resize: none; }
 </style>
 </head>
 <body>
@@ -98,7 +111,7 @@
   <!-- TITLE -->
   <section id="titleScreen" class="screen active">
     <div class="title-hero">
-      <div class="catch">PULSE DUEL SIMULATION // v3.3.0 DJ LOOP</div>
+      <div class="catch">PULSE DUEL SIMULATION // v3.4.0 COMPLETE</div>
       <div class="logo">BEAT SHOOTER 2</div>
       <div class="credits">制作／美理慈庵<br>企画／料理長K</div>
     </div>
@@ -109,6 +122,28 @@
       <button class="btn btn-sec" id="goOptBtn">オプション＆DJサウンドスタジオ</button>
     </div>
     <div class="status" id="unlockSummary">BUSTER TRIO: 0/3</div>
+  </section>
+
+  <!-- STAGE SELECT -->
+  <section id="selectScreen" class="screen">
+    <div class="hdr">
+      <span class="hdr-title" id="selectStageHdr">STAGE 1 / 3</span>
+      <button class="mini-btn" id="backFromSelectBtn">TITLE</button>
+    </div>
+    <div class="box">
+      <div class="box-title" id="modeInfoTitle">BATTLE MODE</div>
+      <div class="status" id="modeLockNotice" style="color:#ffd54f; text-align:left;"></div>
+      <div class="legend">
+        <span style="color:#38bdf8;">● Guard (1DMG)</span>
+        <span style="color:#ffd54f;">● WAVE</span>
+        <span style="color:#ff2a85;">● Attack</span>
+      </div>
+    </div>
+    <div class="box">
+      <div class="box-title" id="trackListTitle">TRACKS</div>
+      <div class="cards" id="trackCards"></div>
+    </div>
+    <button class="btn btn-primary" id="launchStageBtn">この対戦相手で出撃</button>
   </section>
 
   <!-- OPTIONS + DJ SEQUENCER -->
@@ -136,7 +171,7 @@
         </div>
         <div class="row">
           <button class="btn btn-sec" id="soundPlayBtn" style="flex:1;">再生</button>
-          <button class="btn btn-sec" id="soundAllBtn">ALL PLAY</button>
+          <button class="btn btn-sec" id="soundAllBtn">ALL SUITE</button>
           <button class="btn btn-sec" id="hardEditionBtn">★ HARD ED</button>
           <button class="btn btn-sec" id="soundStopBtn">停止</button>
         </div>
@@ -170,6 +205,16 @@
         <!-- 16-Step Drum Grid -->
         <div class="dj-grid" id="djGrid"></div>
 
+        <!-- 8-Step Bass & Arp Sequencer (Scale-locked + REST) -->
+        <div class="dj-grid" id="djPhraseGrid"></div>
+
+        <!-- JSON Export / Import -->
+        <div class="row">
+          <button class="btn btn-sec" id="djExportBtn" style="flex:1;">JSON出力</button>
+          <button class="btn btn-sec" id="djImportBtn" style="flex:1;">JSON読込</button>
+        </div>
+        <textarea class="json-io" id="djJsonBox" placeholder="カスタムパターンJSON（出力／貼付して読込）"></textarea>
+
         <!-- Sampler Pads -->
         <div class="row">
           <button class="btn btn-sec" id="padNoiseBtn" style="flex:1;">PAD: NOISE</button>
@@ -178,33 +223,92 @@
         </div>
       </div>
     </div>
+
+    <div class="box">
+      <div class="box-title">解禁状況リセット</div>
+      <button class="btn btn-danger" id="resetUnlockBtn">解禁状況をリセット</button>
+    </div>
   </section>
 </div>
 
 <script>
 (() => {
-  const TRACKS = [
-    { id:'blitz', name:'BLITZ', bpm:146, keyShift:1.0, synth:'sawtooth', bass:[55,82.41,65.41,98,73.42,110,82.41,65.41], arp:[659.25,880,1046.5,1318.5,1174.66,987.77,880,659.25], drums:{ kick:[1,0,0,0,1,0,0,1,1,0,0,0,1,0,1,0], snare:[0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,1], hat:[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1] } },
-    { id:'volt', name:'VOLT', bpm:136, keyShift:1.12, synth:'triangle', bass:[73.42,73.42,98,98,110,110,87.31,98], arp:[587.33,739.99,880,1174.66,1318.5,1174.66,880,739.99], drums:{ kick:[1,0,0,1,0,0,1,0,1,0,0,1,0,0,1,0], snare:[0,0,0,0,1,0,0,1,0,0,0,0,1,0,0,0], hat:[1,0,1,1,1,0,1,1,1,0,1,1,1,0,1,1] } },
-    { id:'afterburner', name:'AFTERBURNER', bpm:154, keyShift:1.26, synth:'square', bass:[65.41,65.41,98,87.31,73.42,110,98,82.41], arp:[523.25,783.99,1046.5,1174.66,1046.5,783.99,659.25,783.99], drums:{ kick:[1,0,1,0,1,0,0,1,1,0,1,0,1,0,1,0], snare:[0,0,0,0,1,0,1,0,0,0,0,0,1,0,1,1], hat:[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1] } },
-    { id:'trio_1', name:'三銃士・甲', bpm:112, keyShift:0.94, synth:'square', bass:[49,49,49,65.41,55,55,43.65,49], arp:[392,440,523.25,587.33,523.25,440,392,329.63], drums:{ kick:[1,0,0,0,0,0,0,0,1,0,0,0,0,0,1,0], snare:[0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0], hat:[1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0] } },
-    { id:'trio_2', name:'三銃士・乙', bpm:162, keyShift:1.06, synth:'sine', bass:[73.42,82.41,98,110,123.47,110,98,82.41], arp:[659.25,783.99,987.77,1174.66,1318.5,1174.66,880,783.99], drums:{ kick:[1,0,0,1,0,1,0,0,1,0,0,1,0,0,1,0], snare:[0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0], hat:[1,1,0,1,1,1,0,1,1,1,0,1,1,1,0,1] } },
-    { id:'trio_3', name:'三銃士・丙', bpm:182, keyShift:1.18, synth:'sawtooth', bass:[55,55,55,73.42,65.41,65.41,82.41,73.42], arp:[587.33,622.25,783.99,880,1046.5,987.77,880,783.99], drums:{ kick:[1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,1], snare:[0,0,0,0,1,0,0,1,0,0,0,0,1,0,1,1], hat:[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1] } },
-    { id:'truecore', name:'Truecore', bpm:148, keyShift:1.0, synth:'sine', bass:[55,110,65.41,130.81,73.42,146.83,82.41,164.81], arp:[587.33,783.99,880,1046.5,1174.66,1046.5,880,783.99], drums:{ kick:[1,0,0,0,1,0,0,0,1,0,0,1,1,0,0,0], snare:[0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,1], hat:[1,0,1,1,1,0,1,1,1,0,1,1,1,0,1,1] } },
-    { id:'truecore_remix', name:'Truecore Remix', bpm:168, keyShift:1.20, synth:'square', bass:[65.41,130.81,77.78,155.56,87.31,174.61,98,196], arp:[783.99,987.77,1174.66,1318.5,1567.98,1318.5,1174.66,987.77], drums:{ kick:[1,0,1,1,1,0,0,1,1,0,1,0,1,1,0,1], snare:[0,0,0,0,1,0,1,1,0,0,0,0,1,0,1,1], hat:[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1] } }
+  const PULSE_COLORS = { normal: '#ff2a85', guard: '#38bdf8', wave: '#ffd54f' };
+  const PULSE_SPEC = {
+    normal: { atk: 12, missDmg: 16, speed: 0.72 },
+    wave:   { atk: 30, missDmg: 30, speed: 1.44 },
+    guard:  { atk:  1, missDmg: 16, speed: 0.42 }
+  };
+  const LINE_COLORS = { judge: '#38bdf8', judgeReady: '#ffd54f', damage: '#ff2a55', playerDmg: '#ff1744' };
+  const CHARGE_STAGE1_SEC = 0.36, CHARGE_STAGE2_SEC = 0.68, CHARGE_STAGE2_SLOW = 0.35, BURST_DMG = 30;
+  const DAMAGE_LINE_Y = 1.06;
+  const SCALE_DEG = [0, 1, 2, 3, 4, 5, 6]; // 0=REST, 1=R, 2=b3, 3=4, 4=5, 5=b7, 6=8va
+  const DEG_MUL = [0, 1.0, 1.1892, 1.3348, 1.4983, 1.7818, 2.0];
+  const DEG_LBL = ['--', 'R', 'b3', '4', '5', 'b7', '8va'];
+
+  function getJudgeBounds() {
+    if (gameMode === 'survival') return { judgeY: 0.80, justMin: 0.80, justMax: 0.91, goodMax: 1.02 };
+    return { judgeY: 0.74, justMin: 0.74, justMax: 0.93, goodMax: 1.05 };
+  }
+
+  const BASIC_TRACKS = [
+    { id:'blitz', name:'BLITZ', group:'basic', keyShift:1.0, bpm:146, theme:'#00e5ff', aiSkill:0.85, genreNorm:'硬派 STG Synth Drive', genreRemix:'硬派 Hyper DnB', synth:'sawtooth', bgTop:'#041226', bgBot:'#091f3a', bass:[55,82.41,65.41,98,73.42,110,82.41,65.41], arp:[659.25,880,1046.5,1318.5,1174.66,987.77,880,659.25], drums:{ kick:[1,0,0,0,1,0,0,1,1,0,0,0,1,0,1,0], snare:[0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,1], hat:[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1] } },
+    { id:'volt', name:'VOLT', group:'basic', keyShift:1.12, bpm:136, theme:'#ffd54f', aiSkill:0.90, genreNorm:'爽快 Bright Pulse', genreRemix:'爽快 Electro Rush', synth:'triangle', bgTop:'#160726', bgBot:'#0b1029', bass:[73.42,73.42,98,98,110,110,87.31,98], arp:[587.33,739.99,880,1174.66,1318.5,1174.66,880,739.99], drums:{ kick:[1,0,0,1,0,0,1,0,1,0,0,1,0,0,1,0], snare:[0,0,0,0,1,0,0,1,0,0,0,0,1,0,0,0], hat:[1,0,1,1,1,0,1,1,1,0,1,1,1,0,1,1] } },
+    { id:'afterburner', name:'AFTERBURNER', group:'basic', keyShift:1.26, bpm:154, theme:'#38bdf8', aiSkill:0.92, genreNorm:'疾走 Interceptor', genreRemix:'疾走 Turbo Break', synth:'square', bgTop:'#051a2e', bgBot:'#081224', bass:[65.41,65.41,98,87.31,73.42,110,98,82.41], arp:[523.25,783.99,1046.5,1174.66,1046.5,783.99,659.25,783.99], drums:{ kick:[1,0,1,0,1,0,0,1,1,0,1,0,1,0,1,0], snare:[0,0,0,0,1,0,1,0,0,0,0,0,1,0,1,1], hat:[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1] } }
   ];
-  const STORAGE_DJ = 'bs2_v330_dj_custom';
+  const BOSS_TRACKS = [
+    { id:'trio_1', name:'三銃士・甲（剛盾）', group:'boss', bossRole:'trio', keyShift:0.94, bpm:112, theme:'#ff9100', aiSkill:0.94, genreNorm:'重圧 Industrial March', genreRemix:'重圧 Halftime Dub', synth:'square', bgTop:'#240b05', bgBot:'#0b0814', bass:[49,49,49,65.41,55,55,43.65,49], arp:[392,440,523.25,587.33,523.25,440,392,329.63], drums:{ kick:[1,0,0,0,0,0,0,0,1,0,0,0,0,0,1,0], snare:[0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0], hat:[1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0] } },
+    { id:'trio_2', name:'三銃士・乙（迅技）', group:'boss', bossRole:'trio', keyShift:1.06, bpm:162, theme:'#38bdf8', aiSkill:0.96, genreNorm:'重圧 Future Odd', genreRemix:'重圧 Jersey 2-Step', synth:'sine', bgTop:'#061f2d', bgBot:'#0a0d24', bass:[73.42,82.41,98,110,123.47,110,98,82.41], arp:[659.25,783.99,987.77,1174.66,1318.5,1174.66,880,783.99], drums:{ kick:[1,0,0,1,0,1,0,0,1,0,0,1,0,0,1,0], snare:[0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0], hat:[1,1,0,1,1,1,0,1,1,1,0,1,1,1,0,1] } },
+    { id:'trio_3', name:'三銃士・丙（焔砲）', group:'boss', bossRole:'trio', keyShift:1.18, bpm:182, theme:'#ff2a85', aiSkill:0.97, genreNorm:'重圧 Synth Metal', genreRemix:'重圧 Speedcore', synth:'sawtooth', bgTop:'#2b0512', bgBot:'#090512', bass:[55,55,55,73.42,65.41,65.41,82.41,73.42], arp:[587.33,622.25,783.99,880,1046.5,987.77,880,783.99], drums:{ kick:[1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,1], snare:[0,0,0,0,1,0,0,1,0,0,0,0,1,0,1,1], hat:[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1] } },
+    { id:'truecore', name:'Truecore', group:'boss', bossRole:'truecore', keyShift:1.0, bpm:148, theme:'#ff2a85', aiSkill:0.99, genreNorm:'ラスボス Tech Orchestral', genreRemix:'ラスボス Hyper Chaos', synth:'sine', bgTop:'#1e0414', bgBot:'#070512', bass:[55,110,65.41,130.81,73.42,146.83,82.41,164.81], arp:[587.33,783.99,880,1046.5,1174.66,1046.5,880,783.99], drums:{ kick:[1,0,0,0,1,0,0,0,1,0,0,1,1,0,0,0], snare:[0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,1], hat:[1,0,1,1,1,0,1,1,1,0,1,1,1,0,1,1] } },
+    { id:'truecore_remix', name:'Truecore Remix', group:'boss', bossRole:'remix', keyShift:1.20, bpm:168, theme:'#ffd54f', aiSkill:1.0, genreNorm:'最終形態 Prog Fusion', genreRemix:'最終形態 Chaos Breakcore', synth:'square', bgTop:'#260426', bgBot:'#050818', bass:[65.41,130.81,77.78,155.56,87.31,174.61,98,196], arp:[783.99,987.77,1174.66,1318.5,1567.98,1318.5,1174.66,987.77], drums:{ kick:[1,0,1,1,1,0,0,1,1,0,1,0,1,1,0,1], snare:[0,0,0,0,1,0,1,1,0,0,0,0,1,0,1,1], hat:[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1] } }
+  ];
+  const ALL_TRACKS = [...BASIC_TRACKS, ...BOSS_TRACKS];
+  const SURVIVAL_ORDER = ['blitz', 'volt', 'afterburner', 'trio_1', 'trio_2', 'trio_3', 'truecore'];
+  const getTrackById = id => ALL_TRACKS.find(t => t.id === id) || BASIC_TRACKS[0];
+
+  const STORAGE_UNLOCK = 'bs2_v340_unlocks';
+  const STORAGE_DJ = 'bs2_v340_dj_custom';
+  function loadUnlocks() {
+    try {
+      const d = JSON.parse(localStorage.getItem(STORAGE_UNLOCK) || '{}');
+      return { busterTrioCleared: Array.isArray(d.busterTrioCleared) ? d.busterTrioCleared : [], truecoreUnlocked: !!d.truecoreUnlocked, remixUnlocked: !!d.remixUnlocked, allComplete: !!d.allComplete };
+    } catch { return { busterTrioCleared: [], truecoreUnlocked: false, remixUnlocked: false, allComplete: false }; }
+  }
+  let unlocks = loadUnlocks();
+  const saveUnlocks = () => { try { localStorage.setItem(STORAGE_UNLOCK, JSON.stringify(unlocks)); } catch {} };
+
   let customMap = {};
   try { customMap = JSON.parse(localStorage.getItem(STORAGE_DJ) || '{}'); } catch {}
+  const saveCustomMap = () => { try { localStorage.setItem(STORAGE_DJ, JSON.stringify(customMap)); } catch {} };
 
-  let unlockedStudio = false, leftHanded = false, masterVol = 0.95;
-  let audioCtx = null, masterGain = null, noiseBuf = null;
+  let currentStageNum = 1, selectedTrack = BASIC_TRACKS[0], gameMode = 'buster', survivalPhase = 1;
+  let leftHanded = false, masterVol = 0.95, clearedInRun = [], bannerTimer = null, bannerToken = 0, matchEnded = false;
+
+  const screens = {
+    title: document.getElementById('titleScreen'),
+    select: document.getElementById('selectScreen'),
+    opt: document.getElementById('optScreen')
+  };
+  const showScreen = name => { Object.values(screens).forEach(s => s.classList.remove('active')); if (screens[name]) screens[name].classList.add('active'); refreshUnlockUI(); };
+  const getMaxStages = () => gameMode === 'survival' ? 7 : 3;
+  const isRemixActive = () => gameMode === 'buster' || (gameMode === 'survival' && survivalPhase === 2);
+
+  function refreshUnlockUI() {
+    const t = unlocks.busterTrioCleared.length;
+    document.getElementById('unlockSummary').textContent = unlocks.allComplete ? 'ALL COMPLETE // DJ STUDIO UNLOCKED' : `BUSTER TRIO: ${t}/3${unlocks.truecoreUnlocked ? ' / Truecore' : ''}${unlocks.remixUnlocked ? ' / Remix' : ''}`;
+    const ok = unlocks.allComplete;
+    document.getElementById('soundLockMsg').style.display = ok ? 'none' : 'block';
+    document.getElementById('soundStudio').style.display = ok ? 'flex' : 'none';
+  }
+
+  // --- Audio & DJ Sequencer ---
+  let audioCtx = null, masterGain = null, noiseBuf = null, bgmTimer = 0, bgmStep = 0, bgmArmed = false, bgmNext = 0;
+  let endingActive = false, endingTimer = 0, endingStep = 0, endingLoops = 0;
   let seqTimer = null, seqStep = 0, seqPlaying = false, seqAllMode = false, seqTrackIdx = 0, seqRemix = false;
   let mutes = { kick:false, snare:false, hat:false, bass:false, arp:false };
   let djTimers = [];
-
-  const screens = { title: document.getElementById('titleScreen'), opt: document.getElementById('optScreen') };
-  function showScreen(k) { Object.values(screens).forEach(s => s.classList.remove('active')); screens[k].classList.add('active'); }
+  const ENDING_MELODY = [523.25,659.25,783.99,987.77,1046.5,987.77,783.99,659.25,587.33,739.99,880,1046.5,987.77,880,783.99,659.25];
 
   function initAudio() {
     if (!audioCtx) {
@@ -215,8 +319,8 @@
     }
     if (audioCtx.state === 'suspended') audioCtx.resume();
   }
-  function tone(freq, dur, type, vol, slideTo = 0) {
-    if (!audioCtx || !masterGain || masterVol <= 0) return;
+  function tone(freq, dur, type = 'triangle', vol = 0.12, slideTo = 0) {
+    if (!audioCtx || !masterGain || masterVol <= 0 || freq <= 0) return;
     const t = audioCtx.currentTime, o = audioCtx.createOscillator(), g = audioCtx.createGain();
     o.type = type; o.frequency.setValueAtTime(freq, t);
     if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t + dur);
@@ -239,8 +343,8 @@
     s.connect(hp); hp.connect(g); g.connect(masterGain); s.start(t); s.stop(t + 0.06);
   }
 
-  function getEffectiveTrack(idx) {
-    const base = TRACKS[idx] || TRACKS[0];
+  function getEffectiveTrack(idxOrId) {
+    const base = typeof idxOrId === 'number' ? (ALL_TRACKS[idxOrId] || ALL_TRACKS[0]) : getTrackById(idxOrId);
     const c = customMap[base.id] || {};
     return {
       ...base,
@@ -251,7 +355,9 @@
         kick: [...(c.drums?.kick || base.drums.kick)],
         snare: [...(c.drums?.snare || base.drums.snare)],
         hat: [...(c.drums?.hat || base.drums.hat)]
-      }
+      },
+      bassDeg: [...(c.bassDeg || [1, 1, 4, 2, 1, 5, 4, 3])],
+      arpDeg: [...(c.arpDeg || [1, 2, 4, 6, 5, 4, 2, 1])]
     };
   }
 
@@ -259,15 +365,13 @@
     const idx = Number(document.getElementById('soundTrackSelect').value || 0);
     seqTrackIdx = idx;
     const tr = getEffectiveTrack(idx);
-    document.getElementById('djBpm').value = tr.bpm;
-    document.getElementById('djBpmVal').textContent = tr.bpm;
-    document.getElementById('djKey').value = tr.keyShift.toFixed(2);
-    document.getElementById('djKeyVal').textContent = tr.keyShift.toFixed(2);
+    document.getElementById('djBpm').value = tr.bpm; document.getElementById('djBpmVal').textContent = tr.bpm;
+    document.getElementById('djKey').value = tr.keyShift.toFixed(2); document.getElementById('djKeyVal').textContent = tr.keyShift.toFixed(2);
     document.getElementById('djSynth').value = tr.synth;
-    renderGrid(tr);
+    renderDrums(tr); renderPhrases(tr);
   }
 
-  function renderGrid(tr) {
+  function renderDrums(tr) {
     const grid = document.getElementById('djGrid'); grid.innerHTML = '';
     ['kick', 'snare', 'hat'].forEach(part => {
       const row = document.createElement('div'); row.className = 'dj-row';
@@ -275,13 +379,12 @@
       for (let s = 0; s < 16; s++) {
         const b = document.createElement('button');
         b.className = `step-btn ${part} ${tr.drums[part][s] ? 'on' : ''}`;
-        b.dataset.part = part; b.dataset.step = s;
+        b.dataset.step = s;
         b.onclick = () => {
-          const id = TRACKS[seqTrackIdx].id;
           const cur = getEffectiveTrack(seqTrackIdx);
           cur.drums[part][s] = cur.drums[part][s] ? 0 : 1;
-          customMap[id] = { bpm: cur.bpm, keyShift: cur.keyShift, synth: cur.synth, drums: cur.drums };
-          renderGrid(cur);
+          customMap[cur.id] = { bpm: cur.bpm, keyShift: cur.keyShift, synth: cur.synth, drums: cur.drums, bassDeg: cur.bassDeg, arpDeg: cur.arpDeg };
+          renderDrums(cur);
         };
         row.appendChild(b);
       }
@@ -289,8 +392,38 @@
     });
   }
 
+  function renderPhrases(tr) {
+    const wrap = document.getElementById('djPhraseGrid'); wrap.innerHTML = '';
+    [['bassDeg', 'BASS', 'bass'], ['arpDeg', 'ARP', 'arp']].forEach(([key, label, cls]) => {
+      const row = document.createElement('div'); row.className = 'dj-row-8';
+      const lbl = document.createElement('div'); lbl.className = 'dj-lbl'; lbl.textContent = label; row.appendChild(lbl);
+      for (let i = 0; i < 8; i++) {
+        const deg = tr[key][i] ?? 1;
+        const b = document.createElement('button');
+        b.className = `note-btn ${cls} ${deg === 0 ? 'rest' : ''}`;
+        b.dataset.pstep = i; b.dataset.pkey = key;
+        b.textContent = DEG_LBL[deg];
+        b.onclick = () => {
+          const cur = getEffectiveTrack(seqTrackIdx);
+          cur[key][i] = (deg + 1) % SCALE_DEG.length;
+          customMap[cur.id] = { bpm: cur.bpm, keyShift: cur.keyShift, synth: cur.synth, drums: cur.drums, bassDeg: cur.bassDeg, arpDeg: cur.arpDeg };
+          renderPhrases(cur);
+          if (cur[key][i] > 0) {
+            initAudio();
+            const baseHz = (key === 'bassDeg' ? cur.bass[0] : cur.arp[0]) * cur.keyShift * DEG_MUL[cur[key][i]];
+            tone(baseHz, 0.14, key === 'bassDeg' ? 'sawtooth' : cur.synth, 0.11);
+          }
+        };
+        row.appendChild(b);
+      }
+      wrap.appendChild(row);
+    });
+  }
+
   function highlightStep(s) {
-    document.querySelectorAll('.step-btn').forEach(el => el.classList.toggle('cur', Number(el.dataset.step) === s));
+    document.querySelectorAll('.step-btn').forEach(el => el.classList.toggle('cur', Number(el.dataset.step) === (s % 16)));
+    const p = Math.floor((s % 16) / 2);
+    document.querySelectorAll('.note-btn').forEach(el => el.classList.toggle('cur', Number(el.dataset.pstep) === p));
   }
 
   function stopSeq() {
@@ -303,84 +436,71 @@
   function runSeqStep() {
     if (!seqPlaying) return;
     const tr = getEffectiveTrack(seqTrackIdx);
-    const s = seqStep % 16;
+    const s = seqStep % 16, p = Math.floor(s / 2);
     highlightStep(s);
     if (!mutes.kick && tr.drums.kick[s]) hitKick();
     if (!mutes.snare && tr.drums.snare[s]) hitSnare();
     if (!mutes.hat && tr.drums.hat[s]) hitHat(s % 4 === 2);
     const keyMul = tr.keyShift * (seqRemix ? 1.12 : 1.0);
     if (!mutes.bass && s % 2 === 0) {
-      const bf = tr.bass[(s / 2) % tr.bass.length] * keyMul;
-      tone(bf, 0.12, 'sawtooth', 0.10);
+      const deg = tr.bassDeg[p] ?? 1;
+      if (deg > 0) tone(tr.bass[0] * keyMul * DEG_MUL[deg], 0.13, 'sawtooth', 0.11);
     }
-    if (!mutes.arp) {
-      const af = tr.arp[s % tr.arp.length] * keyMul;
-      tone(af, 0.09, tr.synth, 0.07);
+    if (!mutes.arp && s % 2 === 0) {
+      const deg = tr.arpDeg[p] ?? 1;
+      if (deg > 0) tone(tr.arp[0] * keyMul * DEG_MUL[deg], 0.10, tr.synth, 0.08);
     }
     seqStep++;
     if (seqAllMode && seqStep >= 64) {
-      seqStep = 0;
-      seqTrackIdx = (seqTrackIdx + 1) % TRACKS.length;
-      document.getElementById('soundTrackSelect').value = String(seqTrackIdx);
-      syncStudioControls();
+      seqStep = 0; seqTrackIdx = (seqTrackIdx + 1) % ALL_TRACKS.length;
+      document.getElementById('soundTrackSelect').value = String(seqTrackIdx); syncStudioControls();
     }
     document.getElementById('soundMeta').textContent = `${seqAllMode ? 'ALL SUITE' : 'LOOP'} // ${tr.name} (${seqRemix ? 'REMIX' : 'NORM'}) BPM ${tr.bpm}`;
-    const stepMs = (60 / (tr.bpm * (seqRemix ? 1.06 : 1.0))) / 4 * 1000;
-    seqTimer = setTimeout(runSeqStep, stepMs);
+    seqTimer = setTimeout(runSeqStep, (60 / (tr.bpm * (seqRemix ? 1.06 : 1.0))) / 4 * 1000);
   }
 
   function playHardEditionBonus() {
     initAudio(); stopSeq();
     const meta = document.getElementById('soundMeta');
     const wait = ms => new Promise(r => { const id = setTimeout(r, ms); djTimers.push(id); });
-    const runBars = (idx, remix, bars) => new Promise(r => {
-      let st = 0; const tr = getEffectiveTrack(idx); const total = bars * 16;
+    const runBars = (id, remix, bars) => new Promise(r => {
+      let st = 0; const tr = getEffectiveTrack(id); const total = bars * 16;
       const stepMs = (60 / (tr.bpm * (remix ? 1.06 : 1.0))) / 4 * 1000;
       const tick = () => {
-        const s = st % 16;
+        const s = st % 16, p = Math.floor(s / 2);
         meta.textContent = `HARD ED // ${tr.name} [${remix ? '2ND REMIX' : '1ST'}]`;
-        if (tr.drums.kick[s]) hitKick();
-        if (tr.drums.snare[s]) hitSnare();
-        if (tr.drums.hat[s]) hitHat(s % 4 === 2);
-        if (s % 2 === 0) tone(tr.bass[(s / 2) % tr.bass.length] * tr.keyShift, 0.11, 'sawtooth', 0.09);
-        tone(tr.arp[s % tr.arp.length] * tr.keyShift * (remix ? 1.12 : 1.0), 0.08, tr.synth, 0.07);
+        if (tr.drums.kick[s]) hitKick(); if (tr.drums.snare[s]) hitSnare(); if (tr.drums.hat[s]) hitHat(s % 4 === 2);
+        if (s % 2 === 0) {
+          const bd = tr.bassDeg[p] ?? 1; if (bd > 0) tone(tr.bass[0] * tr.keyShift * DEG_MUL[bd], 0.12, 'sawtooth', 0.10);
+          const ad = tr.arpDeg[p] ?? 1; if (ad > 0) tone(tr.arp[0] * tr.keyShift * (remix ? 1.12 : 1.0) * DEG_MUL[ad], 0.09, tr.synth, 0.08);
+        }
         if (++st >= total) return r();
-        const id = setTimeout(tick, stepMs); djTimers.push(id);
+        const tid = setTimeout(tick, stepMs); djTimers.push(tid);
       };
       tick();
     });
     (async () => {
       meta.textContent = 'HARD ED // Battle Dimension'; tone(62, 0.4, 'sawtooth', 0.2, 34); await wait(800);
       for (let b = 1; b <= 4; b++) { meta.textContent = `HARD ED // COUNT ${b}`; hitHat(b === 4); await wait(380); }
-      for (let i = 0; i < 7; i++) { await runBars(i, false, 1); await runBars(i, true, 1); }
-      meta.textContent = 'HARD ED // CRITICAL K.O.!!'; tone(880, 0.25, 'square', 0.2, 1760); await wait(900);
-      const edNotes = [523.25,659.25,783.99,1046.5,987.77,880,783.99,659.25];
+      for (const id of SURVIVAL_ORDER) { await runBars(id, false, 1); await runBars(id, true, 1); }
+      meta.textContent = 'HARD ED // CRITICAL K.O.!!'; tone(880, 0.25, 'square', 0.2, 1760); tone(110, 0.45, 'sawtooth', 0.25, 28); await wait(950);
       for (let lp = 0; lp < 4; lp++) {
         const isRem = lp >= 2;
         meta.textContent = `HARD ED // ${isRem ? 'ENDING REMIX' : 'ENDING'} (${(lp % 2) + 1}/2)`;
-        for (const n of edNotes) {
-          tone(n * (isRem ? 2 : 1), 0.2, isRem ? 'square' : 'triangle', 0.12);
-          if (isRem) hitKick();
-          await wait(230);
-        }
+        for (const n of ENDING_MELODY) { tone(n * (isRem ? 2 : 1), 0.2, isRem ? 'square' : 'triangle', 0.12); if (isRem) hitKick(); await wait(230); }
       }
       meta.textContent = 'HARD ED COMPLETE // Thank you for playing!';
     })();
   }
 
-  // Init Select
+  // Init Track Select
   const sel = document.getElementById('soundTrackSelect');
-  TRACKS.forEach((t, i) => { const op = document.createElement('option'); op.value = i; op.textContent = t.name; sel.appendChild(op); });
+  ALL_TRACKS.forEach((t, i) => { const op = document.createElement('option'); op.value = i; op.textContent = t.name; sel.appendChild(op); });
   sel.onchange = syncStudioControls;
 
-  document.getElementById('unlockAllDemoBtn').onclick = () => {
-    unlockedStudio = true;
-    document.getElementById('soundLockMsg').style.display = 'none';
-    document.getElementById('soundStudio').style.display = 'flex';
-    document.getElementById('unlockSummary').textContent = 'STUDIO UNLOCKED // DJ LOOP SEQUENCER READY';
-    syncStudioControls();
-  };
-  document.getElementById('goOptBtn').onclick = () => showScreen('opt');
+  document.getElementById('unlockAllDemoBtn').onclick = () => { unlocks.allComplete = true; saveUnlocks(); refreshUnlockUI(); syncStudioControls(); };
+  document.getElementById('resetUnlockBtn').onclick = () => { unlocks = { busterTrioCleared: [], truecoreUnlocked: false, remixUnlocked: false, allComplete: false }; saveUnlocks(); refreshUnlockUI(); };
+  document.getElementById('goOptBtn').onclick = () => { refreshUnlockUI(); syncStudioControls(); showScreen('opt'); };
   document.getElementById('backFromOptBtn').onclick = () => { stopSeq(); showScreen('title'); };
   document.getElementById('optFlipBtn').onclick = () => { leftHanded = !leftHanded; document.getElementById('optFlipBtn').textContent = `左右：${leftHanded ? 'LEFT' : 'RIGHT'}`; };
   document.getElementById('optAudioBtn').onclick = () => { masterVol = masterVol > 0.5 ? 0.0 : 0.95; if (masterGain) masterGain.gain.value = masterVol; document.getElementById('optAudioBtn').textContent = `音量：${masterVol === 0 ? 'MUTE' : 'HIGH (95%)'}`; };
@@ -391,42 +511,243 @@
   document.getElementById('soundStopBtn').onclick = () => { stopSeq(); document.getElementById('soundMeta').textContent = 'STOPPED'; };
   document.getElementById('soundVerBtn').onclick = () => { seqRemix = !seqRemix; document.getElementById('soundVerBtn').textContent = `VER: ${seqRemix ? 'REMIX' : 'NORM'}`; };
 
-  document.querySelectorAll('.mute-btn').forEach(btn => {
-    btn.onclick = () => { const p = btn.dataset.part; mutes[p] = !mutes[p]; btn.classList.toggle('muted', mutes[p]); };
-  });
-  document.getElementById('djBpm').oninput = e => {
-    const v = Number(e.target.value); document.getElementById('djBpmVal').textContent = v;
-    const id = TRACKS[seqTrackIdx].id; customMap[id] = { ...(customMap[id] || {}), bpm: v };
-  };
-  document.getElementById('djKey').oninput = e => {
-    const v = Number(e.target.value); document.getElementById('djKeyVal').textContent = v.toFixed(2);
-    const id = TRACKS[seqTrackIdx].id; customMap[id] = { ...(customMap[id] || {}), keyShift: v };
-  };
-  document.getElementById('djSynth').onchange = e => {
-    const id = TRACKS[seqTrackIdx].id; customMap[id] = { ...(customMap[id] || {}), synth: e.target.value };
-  };
-  document.getElementById('djSaveBtn').onclick = () => {
-    try { localStorage.setItem(STORAGE_DJ, JSON.stringify(customMap)); document.getElementById('soundMeta').textContent = 'SAVED TO LOCALSTORAGE'; } catch {}
-  };
-  document.getElementById('djResetBtn').onclick = () => {
-    delete customMap[TRACKS[seqTrackIdx].id]; syncStudioControls(); document.getElementById('soundMeta').textContent = 'RESET TO DEFAULT';
+  document.querySelectorAll('.mute-btn').forEach(btn => { btn.onclick = () => { const p = btn.dataset.part; mutes[p] = !mutes[p]; btn.classList.toggle('muted', mutes[p]); }; });
+  document.getElementById('djBpm').oninput = e => { const v = Number(e.target.value); document.getElementById('djBpmVal').textContent = v; const cur = getEffectiveTrack(seqTrackIdx); customMap[cur.id] = { ...cur, bpm: v }; };
+  document.getElementById('djKey').oninput = e => { const v = Number(e.target.value); document.getElementById('djKeyVal').textContent = v.toFixed(2); const cur = getEffectiveTrack(seqTrackIdx); customMap[cur.id] = { ...cur, keyShift: v }; };
+  document.getElementById('djSynth').onchange = e => { const cur = getEffectiveTrack(seqTrackIdx); customMap[cur.id] = { ...cur, synth: e.target.value }; };
+  document.getElementById('djSaveBtn').onclick = () => { saveCustomMap(); document.getElementById('soundMeta').textContent = 'SAVED TO LOCALSTORAGE'; };
+  document.getElementById('djResetBtn').onclick = () => { delete customMap[ALL_TRACKS[seqTrackIdx].id]; saveCustomMap(); syncStudioControls(); document.getElementById('soundMeta').textContent = 'RESET TO DEFAULT'; };
+  document.getElementById('djExportBtn').onclick = () => { const id = ALL_TRACKS[seqTrackIdx].id; document.getElementById('djJsonBox').value = JSON.stringify({ id, ...(customMap[id] || getEffectiveTrack(seqTrackIdx)) }); };
+  document.getElementById('djImportBtn').onclick = () => {
+    try {
+      const d = JSON.parse(document.getElementById('djJsonBox').value);
+      const id = d.id || ALL_TRACKS[seqTrackIdx].id;
+      customMap[id] = { bpm: d.bpm, keyShift: d.keyShift, synth: d.synth, drums: d.drums, bassDeg: d.bassDeg, arpDeg: d.arpDeg };
+      saveCustomMap(); syncStudioControls(); document.getElementById('soundMeta').textContent = 'IMPORTED JSON';
+    } catch { document.getElementById('soundMeta').textContent = 'JSON ERROR'; }
   };
   document.getElementById('padNoiseBtn').onclick = () => { initAudio(); tone(62, 0.4, 'sawtooth', 0.22, 34); };
   document.getElementById('padCountBtn').onclick = () => { initAudio(); [0,1,2,3].forEach(i => setTimeout(() => hitHat(i === 3), i * 160)); };
   document.getElementById('padKoBtn').onclick = () => { initAudio(); tone(880, 0.2, 'square', 0.22, 1760); tone(110, 0.45, 'sawtooth', 0.25, 28); };
 
-  // Minimal canvas idle backdrop
-  const cv = document.getElementById('game'), cx = cv.getContext('2d');
-  function drawIdle() {
-    const r = cv.parentElement.getBoundingClientRect(); cv.width = r.width; cv.height = r.height;
-    const g = cx.createLinearGradient(0, 0, 0, r.height); g.addColorStop(0, '#07142b'); g.addColorStop(1, '#040814');
-    cx.fillStyle = g; cx.fillRect(0, 0, r.width, r.height);
-    requestAnimationFrame(drawIdle);
+  // --- Gameplay Engine ---
+  const canvas = document.getElementById('game'), ctx = canvas.getContext('2d');
+  let W = 0, H = 0, DPR = 1, oppY = 0, hitY = 0, padZoneTop = 0, padZoneBot = 0;
+  function resize() { DPR = Math.min(window.devicePixelRatio || 1, 1.5); const r = canvas.parentElement.getBoundingClientRect(); W = r.width; H = r.height; canvas.width = W * DPR; canvas.height = H * DPR; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); oppY = H * 0.23; hitY = H * 0.67; padZoneTop = H * 0.72; padZoneBot = H * 0.94; }
+  window.addEventListener('resize', resize); resize();
+  const getYokeSlotRect = slot => { const gap = 8, margin = 10, w = (W - margin * 2 - gap * 2) / 3, x = margin + slot * (w + gap), isCenter = slot === 1; return { x, y: isCenter ? H * 0.79 : H * 0.72, w, h: isCenter ? H * 0.14 : H * 0.19, isCenter }; };
+  const slotToEquip = s => leftHanded ? 2 - s : s;
+
+  const PLAYER_MAX_HP = 180, ENEMY_MAX_HP = 220;
+  let running = false, countdownActive = false, rafId = 0, prevTs = 0, bgScroll = 0, frameTs = 0;
+  let playerHp = PLAYER_MAX_HP, enemyHp = ENEMY_MAX_HP, rallyCount = 0, guardStreak = 0, superGauge = 0;
+  const getSuperLevel = () => (playerHp <= PLAYER_MAX_HP * 0.35) ? 3 : Math.floor(superGauge / 100);
+  const canUseChargeShot = () => getSuperLevel() >= 1;
+  let held = [false, false, false], chargeTime = [0, 0, 0], standbyNotified = false, activePointer = null;
+  let judgeLabel = 'STANDBY', judgeCol = '#ffd54f', flash = 0, shake = 0, hitStop = 0, balls = [], sparks = [], koSeq = null, matchToken = 0, enemyX = 0.5, enemyTilt = 0, enemyHitFlash = 0;
+
+  const hud = document.getElementById('hud'), topControls = document.getElementById('topControls'), banner = document.getElementById('bannerOverlay'), bannerTitle = document.getElementById('bannerTitle'), bannerSub = document.getElementById('bannerSub');
+  document.getElementById('flipLayoutBtn').onclick = () => { leftHanded = !leftHanded; };
+  document.getElementById('retreatBtn').onclick = () => { matchToken++; matchEnded = true; running = false; cancelAnimationFrame(rafId); hud.style.display = 'none'; topControls.style.display = 'none'; showScreen('title'); };
+
+  function resetBalls() {
+    const two = isRemixActive();
+    balls = two
+      ? [{ x:0.35, y:0.22, dir:1, speed:PULSE_SPEC.normal.speed, atk:PULSE_SPEC.normal.atk, type:'normal', curve:0, caught:false, catchGrade:'good' },
+         { x:0.65, y:0.04, dir:1, speed:PULSE_SPEC.normal.speed*0.96, atk:PULSE_SPEC.normal.atk, type:'normal', curve:0, caught:false, catchGrade:'good' }]
+      : [{ x:0.5, y:0.14, dir:1, speed:PULSE_SPEC.normal.speed, atk:PULSE_SPEC.normal.atk, type:'normal', curve:0, caught:false, catchGrade:'good' }];
   }
-  drawIdle();
-  document.getElementById('startBusterRunBtn').onclick = () => { document.getElementById('unlockAllDemoBtn').click(); showScreen('opt'); };
-  document.getElementById('startBeginnerRunBtn').onclick = () => { document.getElementById('unlockAllDemoBtn').click(); showScreen('opt'); };
-  document.getElementById('startSurvivalRunBtn').onclick = () => { document.getElementById('unlockAllDemoBtn').click(); showScreen('opt'); };
+  function updateHud() {
+    document.getElementById('oppLabel').textContent = selectedTrack.name;
+    document.getElementById('enemyHpBar').style.width = `${Math.max(0, enemyHp / ENEMY_MAX_HP) * 100}%`;
+    document.getElementById('enemyHpText').textContent = `${Math.max(0, Math.round(enemyHp))} / ${ENEMY_MAX_HP}`;
+    document.getElementById('playerHpBar').style.width = `${Math.max(0, playerHp / PLAYER_MAX_HP) * 100}%`;
+    document.getElementById('playerHpText').textContent = `${Math.max(0, Math.round(playerHp))} / ${PLAYER_MAX_HP}`;
+    document.getElementById('stageLamp').textContent = `STG ${currentStageNum}/${getMaxStages()}`;
+    document.getElementById('modeLamp').textContent = gameMode.toUpperCase();
+    const ph = document.getElementById('phaseLamp'); ph.style.display = gameMode === 'survival' ? 'inline-block' : 'none'; ph.textContent = survivalPhase === 2 ? 'PHASE 2 REMIX' : 'PHASE 1';
+    const lv = getSuperLevel();
+    document.getElementById('superLamp').textContent = playerHp <= PLAYER_MAX_HP * 0.35 ? 'MAX (LIMIT!)' : (lv >= 3 ? 'MAX!' : `LV.${lv} (${Math.round(superGauge % 100)}%)`);
+    document.getElementById('judgeText').textContent = judgeLabel; document.getElementById('judgeText').style.color = judgeCol;
+  }
+  function openStageSelect(stageNum, isRunStart) {
+    currentStageNum = stageNum;
+    if (stageNum === 1 && isRunStart) { clearedInRun = []; playerHp = PLAYER_MAX_HP; }
+    document.getElementById('selectStageHdr').textContent = gameMode === 'survival' ? `ハードサバイバル (${stageNum}/7)` : `STAGE ${stageNum}/3 // ${gameMode.toUpperCase()}`;
+    document.getElementById('modeLockNotice').textContent = gameMode === 'survival' ? `回復なし（残HP ${Math.round(playerHp)}/${PLAYER_MAX_HP}）｜第1→第2形態REMIX連戦` : (gameMode === 'buster' ? 'BUSTER：2球＆REMIX解禁' : 'BEGINNER：通常BGM専用');
+    const pool = gameMode === 'survival' ? [getTrackById(SURVIVAL_ORDER[stageNum - 1])] : (currentStageNum >= 3 ? (gameMode === 'buster' ? BOSS_TRACKS : BOSS_TRACKS.filter(t => t.bossRole === 'trio')) : BASIC_TRACKS);
+    selectedTrack = pool.find(t => gameMode === 'survival' || currentStageNum >= 3 || !clearedInRun.includes(t.id)) || pool[0];
+    const cards = document.getElementById('trackCards'); cards.innerHTML = '';
+    pool.forEach(tr => {
+      const locked = gameMode !== 'survival' && currentStageNum < 3 && clearedInRun.includes(tr.id);
+      const b = document.createElement('button'); b.className = 'card' + (locked ? ' locked' : ''); b.style.outline = selectedTrack.id === tr.id ? `2px solid ${tr.theme}` : 'none';
+      b.innerHTML = `<div><div class="card-title">${tr.name}</div><div class="card-sub">${isRemixActive() ? tr.genreRemix : tr.genreNorm} / BPM ${tr.bpm}</div></div><span>${locked ? 'CLEAR' : 'READY'}</span>`;
+      b.onclick = () => { if (!locked) { selectedTrack = tr; openStageSelect(stageNum, false); } };
+      cards.appendChild(b);
+    });
+    showScreen('select');
+  }
+  function startRun(mode) { stopSeq(); gameMode = mode; survivalPhase = 1; openStageSelect(1, true); }
+  document.getElementById('startBusterRunBtn').onclick = () => startRun('buster');
+  document.getElementById('startBeginnerRunBtn').onclick = () => startRun('beginner');
+  document.getElementById('startSurvivalRunBtn').onclick = () => startRun('survival');
+  document.getElementById('backFromSelectBtn').onclick = () => showScreen('title');
+
+  function startStageMatch() {
+    initAudio(); stopSeq(); Object.values(screens).forEach(s => s.classList.remove('active'));
+    const tok = ++matchToken; matchEnded = false; survivalPhase = 1; enemyHp = ENEMY_MAX_HP; rallyCount = 0; guardStreak = 0; superGauge = 0;
+    bgmTimer = 0; bgmStep = 0; bgmArmed = false; endingActive = false; endingLoops = 0; held = [false,false,false]; chargeTime = [0,0,0]; koSeq = null;
+    resetBalls(); updateHud(); hud.style.display = 'block'; topControls.style.display = 'flex'; running = true; countdownActive = true; prevTs = 0;
+    cancelAnimationFrame(rafId); rafId = requestAnimationFrame(loop);
+    bannerTitle.textContent = 'Battle Dimension'; bannerSub.textContent = `${selectedTrack.name} // READY`; banner.classList.add('active');
+    bannerTimer = setTimeout(() => { if (!running || tok !== matchToken) return; banner.classList.remove('active'); countdownActive = false; judgeLabel = 'ENGAGED'; updateHud(); }, 1100);
+  }
+  document.getElementById('launchStageBtn').onclick = startStageMatch;
+
+  function applyDamage(target, dmg, label, col, ball) {
+    if (matchEnded) return true;
+    if (target === 'player') {
+      playerHp = Math.max(0, playerHp - dmg); shake = 10; tone(92, 0.35, 'sawtooth', 0.3, 28);
+      judgeLabel = `${label} -${dmg}`; judgeCol = LINE_COLORS.playerDmg; updateHud();
+      if (playerHp <= 0) { startKo(false, ball); return true; }
+    } else {
+      enemyHp = Math.max(0, enemyHp - dmg); superGauge = Math.min(300, superGauge + (dmg >= 25 ? 30 : 14)); enemyHitFlash = 0.3; enemyTilt = 0.25;
+      judgeLabel = dmg <= 1 ? 'GUARD 1' : `HIT -${dmg}`; judgeCol = col; updateHud();
+      if (enemyHp <= 0) {
+        if (gameMode === 'survival' && survivalPhase === 1) { survivalPhase = 2; enemyHp = ENEMY_MAX_HP; resetBalls(); bannerTitle.textContent = 'PHASE 2 REMIX!'; banner.classList.add('active', 'boss-alert'); setTimeout(() => banner.classList.remove('active', 'boss-alert'), 1200); updateHud(); return false; }
+        startKo(true, ball); return true;
+      }
+    }
+    return false;
+  }
+  function startKo(win, ball) {
+    matchEnded = true; countdownActive = false;
+    const isCrit = !!(win && ball && ball.type === 'wave');
+    tone(isCrit ? 880 : 140, 0.45, isCrit ? 'square' : 'sawtooth', 0.28, isCrit ? 1760 : 32);
+    if (win && gameMode === 'buster') {
+      if (selectedTrack.bossRole === 'trio' && !unlocks.busterTrioCleared.includes(selectedTrack.id)) unlocks.busterTrioCleared.push(selectedTrack.id);
+      if (unlocks.busterTrioCleared.length >= 3) unlocks.truecoreUnlocked = true;
+      if (selectedTrack.bossRole === 'truecore') unlocks.remixUnlocked = true;
+      if (selectedTrack.bossRole === 'remix') unlocks.allComplete = true;
+      saveUnlocks();
+    }
+    koSeq = { timer: 0, duration: 1.5, win, isCrit };
+  }
+
+  function launchBall(b, equipIdx) {
+    b.caught = false; rallyCount++; const jb = getJudgeBounds();
+    let type = 'normal', atk = PULSE_SPEC.normal.atk, speed = PULSE_SPEC.normal.speed * (1 + Math.min(0.4, rallyCount * 0.025)), curve = 0;
+    if (equipIdx === 0) {
+      guardStreak++; playerHp = Math.min(PLAYER_MAX_HP, playerHp + (guardStreak === 1 ? 14 : 6));
+      type = 'guard'; atk = 1; speed = PULSE_SPEC.guard.speed; curve = 0.65; tone(660, 0.14, 'sine', 0.15, 1320); judgeLabel = 'GUARD'; judgeCol = PULSE_COLORS.guard;
+    } else if (equipIdx === 1 && canUseChargeShot() && chargeTime[1] >= CHARGE_STAGE1_SEC) {
+      superGauge = 0; type = 'wave'; atk = 32; speed = PULSE_SPEC.wave.speed; tone(220, 0.25, 'sawtooth', 0.22, 1480); judgeLabel = 'WAVE!'; judgeCol = PULSE_COLORS.wave;
+    } else { tone(1480, 0.06, 'sawtooth', 0.12, 620); judgeLabel = 'ATTACK'; judgeCol = PULSE_COLORS.normal; }
+    Object.assign(b, { dir: -1, y: Math.min(0.84, Math.max(jb.judgeY, b.y)), type, atk, speed, curve }); updateHud();
+  }
+
+  canvas.addEventListener('pointerdown', e => {
+    if (!running || matchEnded || countdownActive || koSeq) return;
+    const r = canvas.getBoundingClientRect(), y = e.clientY - r.top; if (y > padZoneBot) return;
+    const slot = y >= padZoneTop ? (e.clientX - r.left < r.width * 0.333 ? 0 : (e.clientX - r.left > r.width * 0.666 ? 2 : 1)) : 2;
+    const eq = slotToEquip(slot); held[eq] = true; chargeTime[eq] = 0; activePointer = { id: e.pointerId, startY: y, eq, flicked: false };
+    const jb = getJudgeBounds();
+    const idx = balls.findIndex(b => b.dir === 1 && b.y >= jb.judgeY && b.y <= 1.12);
+    if (idx >= 0) {
+      const b = balls[idx];
+      if (eq === 1 && canUseChargeShot()) { b.caught = true; tone(520, 0.08, 'sine', 0.14, 780); }
+      else launchBall(b, eq === 0 ? 0 : 2);
+    }
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!activePointer || activePointer.id !== e.pointerId) return;
+    const y = e.clientY - canvas.getBoundingClientRect().top;
+    if (!activePointer.flicked && activePointer.startY - y > 34) { activePointer.flicked = true; const c = balls.find(b => b.caught); const b = c || balls.find(x => x.dir === 1 && x.y >= 0.72); if (b) launchBall(b, 0); held = [false,false,false]; }
+  });
+  function ptrEnd(e) {
+    if (!activePointer || activePointer.id !== e.pointerId) return;
+    const c = balls.find(b => b.caught);
+    if (c && !activePointer.flicked && !matchEnded) launchBall(c, chargeTime[1] >= CHARGE_STAGE1_SEC ? 1 : 2);
+    activePointer = null; held = [false,false,false];
+  }
+  canvas.addEventListener('pointerup', ptrEnd); canvas.addEventListener('pointercancel', ptrEnd);
+
+  function tickBgm(dt) {
+    if (!audioCtx || !running || matchEnded || countdownActive || koSeq || endingActive) return;
+    const tr = getEffectiveTrack(selectedTrack.id), remix = isRemixActive(), stepSec = (60 / (tr.bpm * (remix ? 1.06 : 1))) / 4, now = audioCtx.currentTime;
+    if (!bgmArmed) { bgmNext = now + 0.02; bgmArmed = true; }
+    while (bgmNext <= now + 0.09) {
+      const s = bgmStep % 16, p = Math.floor(s / 2);
+      if (tr.drums.kick[s]) hitKick(); if (tr.drums.snare[s]) hitSnare(); if (tr.drums.hat[s]) hitHat(s % 4 === 2);
+      if (s % 2 === 0) {
+        const bd = tr.bassDeg[p] ?? 1; if (bd > 0) tone(tr.bass[0] * tr.keyShift * DEG_MUL[bd], 0.12, 'sawtooth', 0.10);
+        const ad = tr.arpDeg[p] ?? 1; if (ad > 0) tone(tr.arp[0] * tr.keyShift * (remix ? 1.12 : 1) * DEG_MUL[ad], 0.09, tr.synth, 0.07);
+      }
+      bgmStep++; bgmNext += stepSec;
+    }
+    bgmTimer += dt;
+  }
+
+  function loop(ts) {
+    if (!running) return; frameTs = ts;
+    const dt = Math.min(0.05, prevTs ? (ts - prevTs) / 1000 : 0.016); prevTs = ts;
+    tickBgm(dt);
+    shake = Math.max(0, shake - dt * 28); enemyHitFlash = Math.max(0, enemyHitFlash - dt); enemyTilt *= 0.9;
+    for (let i = 0; i < 3; i++) if (held[i]) chargeTime[i] += dt;
+
+    if (koSeq) {
+      koSeq.timer += dt;
+      ctx.fillStyle = 'rgba(3,5,13,0.85)'; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = koSeq.isCrit ? '#ffd54f' : '#fff'; ctx.font = 'italic 900 32px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(koSeq.isCrit ? 'CRITICAL K.O.!!' : (koSeq.win ? 'K.O.!!' : 'BREAKDOWN'), W * 0.5, H * 0.45);
+      if (koSeq.timer >= koSeq.duration) {
+        const win = koSeq.win; koSeq = null; running = false; cancelAnimationFrame(rafId); hud.style.display = 'none'; topControls.style.display = 'none';
+        if (!win) showScreen('title');
+        else { clearedInRun.push(selectedTrack.id); if (currentStageNum < getMaxStages()) openStageSelect(currentStageNum + 1, false); else { bannerTitle.textContent = 'Thank you for playing!'; bannerSub.textContent = 'ALL STAGES CLEAR'; banner.classList.add('active'); setTimeout(() => { banner.classList.remove('active'); showScreen('title'); }, 2400); } }
+      }
+      rafId = requestAnimationFrame(loop); return;
+    }
+
+    const caught = balls.find(b => b.caught), slow = caught && chargeTime[1] >= CHARGE_STAGE1_SEC ? CHARGE_STAGE2_SLOW : 1;
+    if (!countdownActive && !matchEnded) {
+      for (const b of balls) {
+        if (b.caught) continue;
+        b.y += b.dir * b.speed * dt * slow;
+        b.x = Math.max(0.15, Math.min(0.85, b.x + Math.sin(b.y * Math.PI * 2) * (b.curve || 0.12) * dt * slow));
+        if (b.dir === 1 && b.y > 1.08) { if (applyDamage('player', 16, 'MISS', '#ff2a85', b)) { rafId = requestAnimationFrame(loop); return; } b.dir = -1; b.y = 0.88; }
+        if (b.dir === -1 && b.y < 0.08) { if (applyDamage('enemy', b.atk, 'HIT', '#00e5ff', b)) { rafId = requestAnimationFrame(loop); return; } b.dir = 1; b.y = 0.09; b.type = 'normal'; b.atk = PULSE_SPEC.normal.atk; b.speed = PULSE_SPEC.normal.speed; b.curve = 0; }
+      }
+    }
+
+    ctx.save();
+    if (shake > 0.2) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+    const grad = ctx.createLinearGradient(0, 0, 0, H); grad.addColorStop(0, selectedTrack.bgTop); grad.addColorStop(1, selectedTrack.bgBot); ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+    const jb = getJudgeBounds(), jY = oppY + (hitY - oppY) * jb.judgeY, dY = oppY + (hitY - oppY) * DAMAGE_LINE_Y;
+    ctx.setLineDash([8, 6]); ctx.strokeStyle = caught ? '#ffd54f' : '#38bdf8'; ctx.beginPath(); ctx.moveTo(24, jY); ctx.lineTo(W - 24, jY); ctx.stroke();
+    ctx.setLineDash([]); ctx.strokeStyle = '#ff2a55'; ctx.beginPath(); ctx.moveTo(16, dY); ctx.lineTo(W - 16, dY); ctx.stroke();
+
+    enemyX = 0.5 + Math.sin(ts * 0.0022) * 0.22;
+    ctx.save(); ctx.translate(W * enemyX, oppY); ctx.rotate(enemyTilt);
+    ctx.fillStyle = enemyHitFlash > 0 ? '#fff' : '#18243c'; ctx.strokeStyle = selectedTrack.theme; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0,-22); ctx.lineTo(28,-6); ctx.lineTo(14,18); ctx.lineTo(0,12); ctx.lineTo(-14,18); ctx.lineTo(-28,-6); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+
+    balls.forEach(b => {
+      const by = b.caught ? hitY : oppY + (hitY - oppY) * Math.max(0, Math.min(1, b.y)), bx = b.caught ? W * 0.5 : W * b.x;
+      ctx.fillStyle = PULSE_COLORS[b.type] || '#ff2a85'; ctx.beginPath(); ctx.arc(bx, by, b.type === 'wave' ? 16 : 12, 0, Math.PI * 2); ctx.fill();
+    });
+
+    const labels = ['Guard', 'WAVE', 'Attack'], cols = [PULSE_COLORS.guard, PULSE_COLORS.wave, PULSE_COLORS.normal];
+    for (let slot = 0; slot < 3; slot++) {
+      const eq = slotToEquip(slot), rc = getYokeSlotRect(slot);
+      ctx.fillStyle = held[eq] ? 'rgba(255,255,255,0.18)' : 'rgba(12,22,42,0.86)';
+      ctx.strokeStyle = cols[eq]; ctx.lineWidth = held[eq] ? 3.5 : 2;
+      ctx.fillRect(rc.x, rc.y, rc.w, rc.h); ctx.strokeRect(rc.x, rc.y, rc.w, rc.h);
+      ctx.fillStyle = cols[eq]; ctx.font = '900 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(labels[eq], rc.x + rc.w / 2, rc.y + 24);
+    }
+    ctx.restore();
+    rafId = requestAnimationFrame(loop);
+  }
+  refreshUnlockUI();
 })();
 </script>
 </body>
