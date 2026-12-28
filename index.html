@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Beat Shooter 2 v3.5.2 (Complete + DJ Studio)</title>
+<title>Beat Shooter 2 v3.5.3 (Complete + DJ Studio)</title>
 <style>
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #03050d; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; touch-action: none; color: #fff; }
@@ -63,7 +63,6 @@
   .step-pill { flex: 1; text-align: center; font-size: 10px; font-weight: 800; padding: 5px 4px; border-radius: 6px; background: rgba(15,23,42,0.75); border: 1px solid rgba(148,163,184,0.25); color: #94a3b8; }
   .step-pill.on { border-color: #ffd54f; color: #ffd54f; background: rgba(255,213,79,0.14); }
 
-  /* DJ Studio UI */
   .dj-grid { display: flex; flex-direction: column; gap: 4px; }
   .dj-row { display: grid; grid-template-columns: 42px repeat(16, 1fr); gap: 2px; align-items: center; }
   .dj-row-8 { display: grid; grid-template-columns: 42px repeat(8, 1fr); gap: 3px; align-items: center; }
@@ -115,10 +114,9 @@
     <div id="bannerSub">COCKPIT NAV LINK</div>
   </div>
 
-  <!-- TITLE -->
   <section id="titleScreen" class="screen active">
     <div class="title-hero">
-      <div class="catch">PULSE DUEL SIMULATION // v3.5.2</div>
+      <div class="catch">PULSE DUEL SIMULATION // v3.5.3</div>
       <div class="logo">BEAT SHOOTER 2</div>
       <div class="credits">制作／美理慈庵<br>企画／料理長K</div>
     </div>
@@ -132,7 +130,6 @@
     <div class="status" id="unlockSummary">BUSTER TRIO: 0/3</div>
   </section>
 
-  <!-- STAGE / OPPONENT SELECT -->
   <section id="selectScreen" class="screen">
     <div class="hdr">
       <span class="hdr-title" id="selectStageHdr">STAGE 1 / 3 対戦相手選択</span>
@@ -154,7 +151,6 @@
     <button class="btn btn-primary" id="launchStageBtn">この対戦相手で出撃</button>
   </section>
 
-  <!-- NETWORK STANDBY -->
   <section id="netScreen" class="screen">
     <div class="hdr">
       <span class="hdr-title">通信対戦（2本先取・最大3戦）</span>
@@ -200,7 +196,6 @@
     </div>
   </section>
 
-  <!-- OPTIONS + SOUND MODE + DJ STUDIO -->
   <section id="optScreen" class="screen">
     <div class="hdr">
       <span class="hdr-title">オプション＆DJスタジオ</span>
@@ -226,7 +221,6 @@
       </div>
       <div class="status" id="soundMeta"></div>
 
-      <!-- DJ Studio (Independent Layer) -->
       <div id="djStudioPanel" style="display:none; flex-direction:column; gap:7px; border-top:1px solid rgba(148,163,184,0.25); padding-top:8px;">
         <div class="row" style="justify-content:space-between;">
           <span class="box-title">DJ STUDIO // LOOP SEQUENCER</span>
@@ -291,7 +285,7 @@
   const PULSE_COLORS = { normal: '#ff2a85', guard: '#38bdf8', wave: '#ffd54f' };
   const PULSE_SPEC = {
     normal: { atk: 12, missDmg: 16, speed: 0.72 },
-    wave:   { atk: 30, missDmg: 30, speed: 1.44 },
+    wave:   { atk: 30, missDmg: 30, speed: 1.06 },
     guard:  { atk:  1, missDmg: 16, speed: 0.42 }
   };
   const LINE_COLORS = { judge: '#38bdf8', judgeReady: '#ffd54f', damage: '#ff2a55', playerDmg: '#ff1744' };
@@ -308,9 +302,6 @@
     return Math.max(1, Math.ceil(base * 0.10));
   };
 
-  // =========================================================================
-  // 共通装備レスポンス＆敵AI差別化プロファイル
-  // =========================================================================
   const ENEMY_PROFILES = {
     blitz:          { weightScale: 1.00, atkMult: 1.00, speedMult: 1.00, maxChargeOnly: false, guardChance: 0.22, chargeChance: 0.45, healOnGuard: 10 },
     volt:           { weightScale: 0.90, atkMult: 1.08, speedMult: 1.06, maxChargeOnly: false, guardChance: 0.18, chargeChance: 0.58, healOnGuard: 12 },
@@ -323,96 +314,40 @@
   };
 
   function createEquipState(isEnemy = false, weightScale = 1.0) {
-    return {
-      isEnemy,
-      weightScale,
-      chargeTime: 0,
-      charging: false,
-      stage1Ready: false,
-      maxReady: false,
-      guardStreak: 0,
-      superGauge: 0,
-      seTick: 0
-    };
+    return { isEnemy, weightScale, chargeTime: 0, charging: false, stage1Ready: false, maxReady: false, guardStreak: 0, superGauge: 0, seTick: 0 };
   }
-
   function getEquipSuperLevel(state, hp, maxHp) {
     if (!state.isEnemy && hp <= maxHp * 0.35) return 3;
     return Math.min(3, Math.floor(state.superGauge / 100));
   }
-
   function evalSharedCharge(tSec, grade = 'good', alreadyMax = false, weightScale = 1.0) {
-    const s1 = CHARGE_STAGE1_SEC * weightScale;
-    const s2 = CHARGE_STAGE2_SEC * weightScale;
+    const s1 = CHARGE_STAGE1_SEC * weightScale, s2 = CHARGE_STAGE2_SEC * weightScale;
     const isMax = alreadyMax || tSec >= s1;
     if (!isMax) return { ok: false, isMax: false, atk: PULSE_SPEC.normal.atk, tier: 'YELLOW', lateStage2: false };
-    const lateStage2 = tSec >= s1 + s2 * 0.5;
-    return {
-      ok: true,
-      isMax: true,
-      atk: grade === 'just' ? 30 : 22,
-      tier: grade === 'just' ? 'MAX JUST' : 'MAX GOOD',
-      lateStage2
-    };
+    return { ok: true, isMax: true, atk: grade === 'just' ? 30 : 22, tier: grade === 'just' ? 'MAX JUST' : 'MAX GOOD', lateStage2: tSec >= s1 + s2 * 0.5 };
   }
-
   function resolveSharedEquipShot(state, equipIdx, grade, hp, maxHp, rallyCount, chargeEval, extraAtkMult = 1.0) {
-    const isJust = grade === 'just';
-    const judgeMult = isJust ? 1.25 : 0.92;
-    const ramp = 1 + Math.min(0.45, rallyCount * 0.025);
-
+    const isJust = grade === 'just', judgeMult = isJust ? 1.25 : 0.92, ramp = 1 + Math.min(0.45, rallyCount * 0.025);
     if (equipIdx === 0) {
       state.guardStreak++;
       const healBase = state.isEnemy ? 14 : PULSE_SPEC.normal.missDmg;
       const healAmt = Math.max(4, Math.round(healBase * (state.guardStreak === 1 ? 1.0 : state.guardStreak === 2 ? 0.55 : 0.30) * (isJust ? 1.35 : 0.90)));
       state.superGauge = Math.min(300, state.superGauge + (isJust ? 12 : 7));
-      return {
-        type: 'guard',
-        speed: PULSE_SPEC.guard.speed * (0.85 + Math.random() * 0.2),
-        atk: 1,
-        heal: healAmt,
-        chargeReq: true,
-        isWave: false,
-        lv: 0
-      };
+      return { type: 'guard', speed: PULSE_SPEC.guard.speed * (0.85 + Math.random() * 0.2), atk: 1, heal: healAmt, chargeReq: true, isWave: false, lv: 0 };
     }
-
     const lv = getEquipSuperLevel(state, hp, maxHp);
     const waveAllowed = state.isEnemy ? true : (lv >= 1);
     const canFireWave = equipIdx === 1 && chargeEval && chargeEval.ok && waveAllowed;
-
     if (canFireWave) {
-      state.guardStreak = 0;
-      state.superGauge = 0;
+      state.guardStreak = 0; state.superGauge = 0;
       const isWave = isJust || lv >= 2 || (state.isEnemy && chargeEval.isMax);
-      const baseAtk = chargeEval.atk + (lv >= 3 ? 35 : lv === 2 ? 15 : 0);
-      const atk = Math.round(baseAtk * extraAtkMult);
-      const lateBoost = chargeEval.lateStage2 ? 1.12 : 1.0;
-      const speed = (isWave ? PULSE_SPEC.wave.speed : PULSE_SPEC.normal.speed) * Math.min(1.36, ramp * lateBoost + lv * 0.06);
-      return {
-        type: isWave ? 'wave' : 'normal',
-        speed,
-        atk,
-        heal: 0,
-        chargeReq: isWave,
-        isWave,
-        lv
-      };
+      const atk = Math.round((chargeEval.atk + (lv >= 3 ? 35 : lv === 2 ? 15 : 0)) * extraAtkMult);
+      const speed = (isWave ? PULSE_SPEC.wave.speed : PULSE_SPEC.normal.speed) * Math.min(1.25, ramp * (chargeEval.lateStage2 ? 1.08 : 1.0) + lv * 0.04);
+      return { type: isWave ? 'wave' : 'normal', speed, atk, heal: 0, chargeReq: isWave, isWave, lv };
     }
-
-    state.guardStreak = 0;
-    state.superGauge = Math.min(300, state.superGauge + (isJust ? 14 : 8));
-    return {
-      type: 'normal',
-      speed: PULSE_SPEC.normal.speed * ramp,
-      atk: Math.round(PULSE_SPEC.normal.atk * judgeMult * extraAtkMult),
-      heal: 0,
-      chargeReq: false,
-      isWave: false,
-      lv
-    };
+    state.guardStreak = 0; state.superGauge = Math.min(300, state.superGauge + (isJust ? 14 : 8));
+    return { type: 'normal', speed: PULSE_SPEC.normal.speed * ramp, atk: Math.round(PULSE_SPEC.normal.atk * judgeMult * extraAtkMult), heal: 0, chargeReq: false, isWave: false, lv };
   }
-
   function getJudgeBounds() {
     if (gameMode === 'survival') return { judgeY: 0.80, justMin: 0.80, justMax: 0.91, goodMax: 1.02 };
     return { judgeY: 0.74, justMin: 0.74, justMax: 0.93, goodMax: 1.05 };
@@ -444,7 +379,6 @@
   }
   let unlocks = loadUnlocks();
   function saveUnlocks() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(unlocks)); } catch {} }
-
   let customMap = {};
   try { customMap = JSON.parse(localStorage.getItem(STORAGE_DJ) || '{}'); } catch {}
   const saveCustomMap = () => { try { localStorage.setItem(STORAGE_DJ, JSON.stringify(customMap)); } catch {} };
@@ -479,10 +413,7 @@
     document.getElementById('soundTransport').style.display = u ? 'flex' : 'none';
     document.getElementById('djStudioPanel').style.display = u ? 'flex' : 'none';
   }
-  function syncNetModeButtons() {
-    document.getElementById('netModeBeginnerBtn').classList.toggle('active', netBaseMode !== 'buster');
-    document.getElementById('netModeBusterBtn').classList.toggle('active', netBaseMode === 'buster');
-  }
+  function syncNetModeButtons() { document.getElementById('netModeBeginnerBtn').classList.toggle('active', netBaseMode !== 'buster'); document.getElementById('netModeBusterBtn').classList.toggle('active', netBaseMode === 'buster'); }
   function setNetBaseMode(m) { netBaseMode = m; gameMode = m; syncNetModeButtons(); updateNetSummary(); peerNet.send({ type: 'ready_sync', ready: myReady, mode: netBaseMode, trackId: selectedTrack.id }); }
   function clearBanner() { if (bannerTimer) { clearTimeout(bannerTimer); bannerTimer = null; } banner.classList.remove('active', 'boss-alert'); bannerTitle.classList.remove('slide-in'); }
   function triggerSlideBanner(title, sub, isBoss, durationMs) {
@@ -493,8 +424,7 @@
   }
   function showSelectIntroCutin(stageNum, isRunStart = false) {
     const isBoss = gameMode === 'survival' ? stageNum >= 4 : stageNum >= 3;
-    initAudio();
-    if (isBoss) seBossWarning(); else seStageIntro(stageNum);
+    initAudio(); if (isBoss) seBossWarning(); else seStageIntro(stageNum);
     const title = gameMode === 'survival' ? `SURVIVAL ${stageNum}/7` : (isBoss ? 'Boss Stage！' : `Stage ${stageNum}`);
     const sub = gameMode === 'survival' ? (isRunStart ? '回復なし・第2形態ラッシュ開始' : `INTERVAL // 残HP ${Math.round(playerHp)} / ${PLAYER_MAX_HP}`) : `${gameMode.toUpperCase()} // ${isRunStart ? '1PLAY 3 STAGES' : 'NEXT STAGE SELECT'}`;
     triggerSlideBanner(title, sub, isBoss, isBoss ? 1700 : 1350);
@@ -515,8 +445,7 @@
   function renderTrackCards() {
     const pool = getModeTrackPool(), cardsEl = document.getElementById('trackCards'); cardsEl.innerHTML = '';
     pool.forEach(tr => {
-      const ok = isTrackSelectable(tr), isRemix = gameMode === 'buster';
-      const prof = ENEMY_PROFILES[tr.id] || ENEMY_PROFILES.blitz;
+      const ok = isTrackSelectable(tr), isRemix = gameMode === 'buster', prof = ENEMY_PROFILES[tr.id] || ENEMY_PROFILES.blitz;
       const trait = prof.label ? `｜${prof.label}` : '';
       const subLabel = gameMode === 'survival' ? `PHASE 1: ${tr.genreNorm} → PHASE 2: ${tr.genreRemix}${trait}` : `${isRemix ? 'REMIX' : 'NORM'}：${isRemix ? tr.genreRemix : tr.genreNorm}｜BPM ${tr.bpm}${trait}`;
       const btn = document.createElement('button'); btn.className = 'card' + (ok ? '' : ' locked'); btn.style.outline = selectedTrack.id === tr.id ? `2px solid ${tr.theme}` : 'none';
@@ -544,7 +473,6 @@
   };
   document.getElementById('resetUnlockBtn').onclick = () => { unlocks = { busterTrioCleared: [], truecoreUnlocked: false, remixUnlocked: false, allComplete: false }; saveUnlocks(); refreshUnlockUI(); renderTrackCards(); };
 
-  // --- PeerJS ---
   const peerNet = {
     peer: null, conn: null, connected: false, seq: 0, lastRecvSeq: 0,
     connect(host, myId, targetId) {
@@ -588,10 +516,11 @@
       const seq = Number(msg.seq || 0); if (seq > 0 && seq <= peerNet.lastRecvSeq) return; if (seq > 0) peerNet.lastRecvSeq = seq;
       const b = balls[Math.max(0, Math.min(balls.length - 1, Number(msg.ballIdx) || 0))] || balls[0];
       const safeType = PULSE_SPEC[msg.ballType] ? msg.ballType : 'normal';
-      b.dir = 1; b.x = 1 - Math.max(0.15, Math.min(0.85, Number(msg.x ?? 0.5))); b.y = 0.10; b.type = safeType;
+      const outX = 1 - Math.max(0.15, Math.min(0.85, Number(msg.x ?? 0.5)));
+      b.dir = 1; b.x = outX; b.waveLockX = outX; b.y = 0.10; b.type = safeType;
       b.speed = Math.max(0.25, Math.min(2.2, Number(msg.speed) || PULSE_SPEC[safeType].speed));
       b.atk = Math.max(1, Math.min(160, Number(msg.atk) || PULSE_SPEC[safeType].atk));
-      b.chargeReq = !!msg.chargeReq; b.curve = 0; b.sAmp = 0; b.sFreq = 3; b.sPhase = 0; b.caught = false; b.trail = []; rallyCount++; setJudge('PEER RETURN', '#00e5ff'); updateHud();
+      b.chargeReq = !!msg.chargeReq; b.waveLv = safeType === 'wave' ? 2 : 0; b.curve = 0; b.sAmp = 0; b.sFreq = 3; b.sPhase = 0; b.caught = false; b.trail = []; rallyCount++; setJudge('PEER RETURN', '#00e5ff'); updateHud();
     }
   }
   document.getElementById('copyIdBtn').onclick = () => { const v = document.getElementById('roomCode').value.trim(); if (navigator.clipboard && v) navigator.clipboard.writeText(v).catch(() => {}); setNetStatus(`ID「${v}」をコピーしました`); };
@@ -600,15 +529,12 @@
   document.getElementById('readyToggleBtn').onclick = () => { myReady = !myReady; setNetStep(myReady ? 3 : 2); updateNetSummary(); peerNet.send({ type: 'ready_sync', ready: myReady, mode: netBaseMode, trackId: selectedTrack.id }); };
   document.getElementById('netStartBtn').onclick = () => { netMatchActive = true; netWins = 0; netLosses = 0; currentStageNum = 1; gameMode = netBaseMode; startStageMatch(); };
 
-  // --- Audio ---
   let audioCtx = null, noiseBuf = null, masterGain = null, masterFilter = null, bgmTimer = 0, bgmStep = 0;
   let endingActive = false, endingTimer = 0, endingStep = 0, endingLoops = 0;
   let previewRemix = false, previewLoop = true, previewAll = false, previewTimer = null, previewStep = 0;
   let hardEditionActive = false, hardEditionTimers = [];
   let djSeqActive = false, djSeqTimer = null, djSeqStep = 0, djMutes = { kick:false, snare:false, hat:false, bass:false, arp:false };
-  let djUndoStack = [], djRedoStack = [], tapTimes = [];
-  let lastShotSeAt = 0, lastGuardSeAt = 0;
-
+  let djUndoStack = [], djRedoStack = [], tapTimes = [], lastShotSeAt = 0, lastGuardSeAt = 0;
   const ENDING_MELODY = [523.25,659.25,783.99,987.77,1046.5,987.77,783.99,659.25,587.33,739.99,880,1046.5,987.77,880,783.99,659.25];
   const ENDING_REMIX_MELODY = [1046.5,1318.5,1567.98,1975.53,2093,1567.98,1318.5,1174.66,1318.5,1567.98,1760,2093,1975.53,1567.98,1318.5,1046.5];
 
@@ -670,45 +596,31 @@
     const g = audioCtx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(accent ? 0.13 : 0.075, t + 0.002); g.gain.exponentialRampToValueAtTime(0.001, t + (accent ? 0.09 : 0.045));
     s.connect(hp); hp.connect(g); connectPan(g, pan); s.start(t); s.stop(t + 0.10);
   }
-
   function getDjEffective(tr) {
     const c = customMap[tr.id] || {};
     return {
-      bpm: c.bpm ?? tr.bpm,
-      keyShift: c.keyShift ?? tr.keyShift,
+      bpm: c.bpm ?? tr.bpm, keyShift: c.keyShift ?? tr.keyShift,
       synth: c.synth ?? (tr.synthNorm === 'square' ? 'square' : (tr.synthNorm === 'tri' ? 'triangle' : 'sawtooth')),
       drums: { kick: [...(c.drums?.kick || tr.drums.kick)], snare: [...(c.drums?.snare || tr.drums.snare)], hat: [...(c.drums?.hat || tr.drums.hat)] },
-      bassDeg: [...(c.bassDeg || [1, 1, 4, 2, 1, 5, 4, 3])],
-      arpDeg: [...(c.arpDeg || [1, 2, 4, 6, 5, 4, 2, 1])]
+      bassDeg: [...(c.bassDeg || [1, 1, 4, 2, 1, 5, 4, 3])], arpDeg: [...(c.arpDeg || [1, 2, 4, 6, 5, 4, 2, 1])]
     };
   }
-
   function scheduleCustomDjStep(tr, step, isRemix, offsetSec = 0, respectMutes = false) {
-    const d = getDjEffective(tr), s = step % 16, p = Math.floor(s / 2);
-    const gate = Math.max(0.055, Math.min(0.125, (60 / d.bpm) / 4.5));
-    const keyMul = d.keyShift * (isRemix ? 1.06 : 1.0);
+    const d = getDjEffective(tr), s = step % 16, p = Math.floor(s / 2), gate = Math.max(0.055, Math.min(0.125, (60 / d.bpm) / 4.5)), keyMul = d.keyShift * (isRemix ? 1.06 : 1.0);
     if ((!respectMutes || !djMutes.kick) && d.drums.kick[s]) drumKick(0.28, offsetSec);
     if ((!respectMutes || !djMutes.snare) && d.drums.snare[s]) drumSnare(0.15, 2100, offsetSec);
     if ((!respectMutes || !djMutes.hat) && d.drums.hat[s]) seHiHatTick(s % 4 === 2, offsetSec, s % 4 === 2 ? 0.35 : -0.35);
-    if ((!respectMutes || !djMutes.bass) && s % 2 === 0) {
-      const bd = d.bassDeg[p] ?? 1; if (bd > 0) toneAt(offsetSec, tr.bass[0] * keyMul * DEG_MUL[bd], gate * 1.3, 'sawtooth', 0.12, 0, 1800, -0.1);
-    }
-    if ((!respectMutes || !djMutes.arp) && s % 2 === 0) {
-      const ad = d.arpDeg[p] ?? 1; if (ad > 0) toneAt(offsetSec, tr.arp[0] * keyMul * DEG_MUL[ad], gate * 0.9, d.synth, 0.08, 0, 4200, (p % 2 === 0) ? -0.3 : 0.3);
-    }
+    if ((!respectMutes || !djMutes.bass) && s % 2 === 0) { const bd = d.bassDeg[p] ?? 1; if (bd > 0) toneAt(offsetSec, tr.bass[0] * keyMul * DEG_MUL[bd], gate * 1.3, 'sawtooth', 0.12, 0, 1800, -0.1); }
+    if ((!respectMutes || !djMutes.arp) && s % 2 === 0) { const ad = d.arpDeg[p] ?? 1; if (ad > 0) toneAt(offsetSec, tr.arp[0] * keyMul * DEG_MUL[ad], gate * 0.9, d.synth, 0.08, 0, 4200, (p % 2 === 0) ? -0.3 : 0.3); }
   }
-
   function scheduleBgmStep(tr, isRemix, step, offsetSec = 0, nextTrack = null) {
     const rhythm = isRemix ? tr.rhythmRemix : tr.rhythmNorm, synth = isRemix ? tr.synthRemix : tr.synthNorm;
     const bar = Math.floor(step / 16), phrase = bar % 8, inBar = step % 16;
     const isBreak = phrase === 6 && inBar < 8, isDrop = phrase === 7 || phrase === 3, isBridge = step >= 124;
-    const keyMul = tr.keyShift || 1.0;
-    const rootShifts = [1.0, 1.0, 1.25, 1.12246, 0.8909, 1.0, 1.3348, 1.12246];
+    const keyMul = tr.keyShift || 1.0, rootShifts = [1.0, 1.0, 1.25, 1.12246, 0.8909, 1.0, 1.3348, 1.12246];
     const root = tr.bass[Math.floor(step / 4) % tr.bass.length] * rootShifts[phrase] * (isDrop ? 1.0 : 0.94);
     const arp = tr.arp[(step + (phrase % 3) * 2) % tr.arp.length] * keyMul * (phrase >= 4 ? 1.12246 : 1.0);
-    const gate = Math.max(0.055, Math.min(0.125, (60 / tr.bpm) / 4.5));
-    const cutoffBoost = (isDrop ? 3800 : 1400) + (inBar / 16) * (isRemix ? 2600 : 1400);
-
+    const gate = Math.max(0.055, Math.min(0.125, (60 / tr.bpm) / 4.5)), cutoffBoost = (isDrop ? 3800 : 1400) + (inBar / 16) * (isRemix ? 2600 : 1400);
     if (!isBreak) {
       if (rhythm === 'break' || rhythm === 'breakcore') { if (inBar % 8 === 0 || inBar === 6 || inBar === 11) drumKick(0.28, offsetSec); if (inBar % 8 === 4 || (isRemix && inBar === 14)) drumSnare(0.16, 2600, offsetSec); }
       else if (rhythm === 'dubstep') { if (inBar % 8 === 0) drumKick(0.31, offsetSec); if (inBar % 8 === 4) drumSnare(0.18, 1250, offsetSec); }
@@ -728,17 +640,11 @@
     } else if (inBar % 4 === 0) toneAt(offsetSec, arp, gate * 0.9, 'triangle', 0.072, 0, 3600, 0.28);
     if (step === 127 && nextTrack) toneAt(offsetSec + 0.06, nextTrack.bass[0] * 2, 0.14, 'sine', 0.11, nextTrack.bass[0], 900, 0);
   }
-
   function scheduleEndingStep(step, isRemix, offsetSec = 0) {
-    const mel = isRemix ? ENDING_REMIX_MELODY : ENDING_MELODY;
-    const n = mel[step % mel.length];
+    const mel = isRemix ? ENDING_REMIX_MELODY : ENDING_MELODY, n = mel[step % mel.length];
     toneAt(offsetSec, n, isRemix ? 0.22 : 0.32, isRemix ? 'square' : 'triangle', isRemix ? 0.11 : 0.14, 0, isRemix ? 4600 : 2800, (step % 2 === 0) ? -0.25 : 0.25);
     toneAt(offsetSec, n * 0.5, 0.42, 'sine', 0.10, 0, 600, 0);
-    if (isRemix) {
-      if (step % 4 === 0) drumKick(0.24, offsetSec);
-      if (step % 8 === 4) drumSnare(0.12, 2400, offsetSec);
-      if (step % 2 === 0) seHiHatTick(step % 4 === 2, offsetSec, 0.3);
-    }
+    if (isRemix) { if (step % 4 === 0) drumKick(0.24, offsetSec); if (step % 8 === 4) drumSnare(0.12, 2400, offsetSec); if (step % 2 === 0) seHiHatTick(step % 4 === 2, offsetSec, 0.3); }
   }
 
   const seCatch = () => tone(520, 0.06, 'sine', 0.12, 740);
@@ -762,10 +668,8 @@
   function resetBgmClock() { bgmTimer = 0; bgmStep = 0; bgmSchedulerArmed = false; bgmNextAudioTime = 0; }
   function tickBgm(dt) {
     if (!audioCtx || !running || matchEnded || countdownActive || koSeq || endingActive) { bgmSchedulerArmed = false; return; }
-    const isRemix = isRemixActive();
-    const useDj = useCustomBgmInGame && !peerNet.connected && !!customMap[selectedTrack.id];
-    const effBpm = useDj ? getDjEffective(selectedTrack).bpm : selectedTrack.bpm;
-    const stepSec = (60 / (effBpm * (isRemix ? 1.06 : 1))) / 4, now = audioCtx.currentTime;
+    const isRemix = isRemixActive(), useDj = useCustomBgmInGame && !peerNet.connected && !!customMap[selectedTrack.id];
+    const effBpm = useDj ? getDjEffective(selectedTrack).bpm : selectedTrack.bpm, stepSec = (60 / (effBpm * (isRemix ? 1.06 : 1))) / 4, now = audioCtx.currentTime;
     if (!bgmSchedulerArmed) { bgmNextAudioTime = now + 0.015; bgmSchedulerArmed = true; }
     const nextTrack = gameMode === 'survival' ? getTrackById(SURVIVAL_ORDER[Math.min(6, currentStageNum)]) : null;
     let g = 0;
@@ -785,20 +689,11 @@
       if (endingStep >= ENDING_MELODY.length) { endingStep = 0; endingLoops++; if (endingLoops >= 2) { endingActive = false; running = false; cancelAnimationFrame(rafId); clearBanner(); hud.style.display = 'none'; topControls.style.display = 'none'; showScreen('title'); } }
     }
   }
-
   function clearHardEditionTimers() { hardEditionActive = false; hardEditionTimers.forEach(id => clearTimeout(id)); hardEditionTimers = []; }
   function stopDjSeq() { djSeqActive = false; if (djSeqTimer) { clearTimeout(djSeqTimer); djSeqTimer = null; } highlightDjStep(-1); }
   function stopSoundPreview() { clearHardEditionTimers(); stopDjSeq(); if (previewTimer) { clearTimeout(previewTimer); previewTimer = null; } }
-
-  function getSelectedDjTrack() {
-    const v = document.getElementById('soundTrackSelect').value;
-    const idx = (v === 'ending' || v === 'hard_edition') ? 0 : (Number(v) || 0);
-    return ALL_TRACKS[idx] || ALL_TRACKS[0];
-  }
-  function pushDjUndo(id) {
-    const snap = JSON.stringify(getDjEffective(getTrackById(id)));
-    djUndoStack.push({ id, snap }); if (djUndoStack.length > 24) djUndoStack.shift(); djRedoStack = [];
-  }
+  function getSelectedDjTrack() { const v = document.getElementById('soundTrackSelect').value; return ALL_TRACKS[(v === 'ending' || v === 'hard_edition') ? 0 : (Number(v) || 0)] || ALL_TRACKS[0]; }
+  function pushDjUndo(id) { const snap = JSON.stringify(getDjEffective(getTrackById(id))); djUndoStack.push({ id, snap }); if (djUndoStack.length > 24) djUndoStack.shift(); djRedoStack = []; }
   function renderDjStudio() {
     const tr = getSelectedDjTrack(), d = getDjEffective(tr);
     document.getElementById('djBpm').value = d.bpm; document.getElementById('djBpmVal').textContent = d.bpm;
@@ -809,12 +704,8 @@
       const row = document.createElement('div'); row.className = 'dj-row';
       const lbl = document.createElement('div'); lbl.className = 'dj-lbl'; lbl.textContent = part.toUpperCase(); row.appendChild(lbl);
       for (let s = 0; s < 16; s++) {
-        const b = document.createElement('button');
-        b.className = `step-btn ${part} ${d.drums[part][s] ? 'on' : ''}`; b.dataset.step = s;
-        b.onclick = () => {
-          pushDjUndo(tr.id); const cur = getDjEffective(tr); cur.drums[part][s] = cur.drums[part][s] ? 0 : 1;
-          customMap[tr.id] = cur; renderDjStudio();
-        };
+        const b = document.createElement('button'); b.className = `step-btn ${part} ${d.drums[part][s] ? 'on' : ''}`; b.dataset.step = s;
+        b.onclick = () => { pushDjUndo(tr.id); const cur = getDjEffective(tr); cur.drums[part][s] = cur.drums[part][s] ? 0 : 1; customMap[tr.id] = cur; renderDjStudio(); };
         row.appendChild(b);
       }
       g.appendChild(row);
@@ -824,14 +715,9 @@
       const row = document.createElement('div'); row.className = 'dj-row-8';
       const lbl = document.createElement('div'); lbl.className = 'dj-lbl'; lbl.textContent = label; row.appendChild(lbl);
       for (let i = 0; i < 8; i++) {
-        const deg = d[key][i] ?? 1;
-        const b = document.createElement('button');
+        const deg = d[key][i] ?? 1, b = document.createElement('button');
         b.className = `note-btn ${cls} ${deg === 0 ? 'rest' : ''}`; b.dataset.pstep = i; b.textContent = DEG_LBL[deg];
-        b.onclick = () => {
-          pushDjUndo(tr.id); const cur = getDjEffective(tr); cur[key][i] = (deg + 1) % DEG_MUL.length;
-          customMap[tr.id] = cur; renderDjStudio();
-          if (cur[key][i] > 0) { initAudio(); const hz = (key === 'bassDeg' ? tr.bass[0] : tr.arp[0]) * cur.keyShift * DEG_MUL[cur[key][i]]; tone(hz, 0.13, key === 'bassDeg' ? 'sawtooth' : cur.synth, 0.11); }
-        };
+        b.onclick = () => { pushDjUndo(tr.id); const cur = getDjEffective(tr); cur[key][i] = (deg + 1) % DEG_MUL.length; customMap[tr.id] = cur; renderDjStudio(); if (cur[key][i] > 0) { initAudio(); tone((key === 'bassDeg' ? tr.bass[0] : tr.arp[0]) * cur.keyShift * DEG_MUL[cur[key][i]], 0.13, key === 'bassDeg' ? 'sawtooth' : cur.synth, 0.11); } };
         row.appendChild(b);
       }
       pg.appendChild(row);
@@ -842,14 +728,7 @@
     const p = Math.floor((s % 16) / 2);
     document.querySelectorAll('.note-btn').forEach(el => el.classList.toggle('cur', Number(el.dataset.pstep) === p));
   }
-  function runDjSeqStep() {
-    if (!djSeqActive) return;
-    const tr = getSelectedDjTrack(), d = getDjEffective(tr), s = djSeqStep % 16;
-    highlightDjStep(s); scheduleCustomDjStep(tr, djSeqStep++, previewRemix, 0, true);
-    document.getElementById('soundMeta').textContent = `DJ LOOP // ${tr.name} BPM ${d.bpm}`;
-    djSeqTimer = setTimeout(runDjSeqStep, (60 / (d.bpm * (previewRemix ? 1.06 : 1))) / 4 * 1000);
-  }
-
+  function runDjSeqStep() { if (!djSeqActive) return; const tr = getSelectedDjTrack(), d = getDjEffective(tr), s = djSeqStep % 16; highlightDjStep(s); scheduleCustomDjStep(tr, djSeqStep++, previewRemix, 0, true); document.getElementById('soundMeta').textContent = `DJ LOOP // ${tr.name} BPM ${d.bpm}`; djSeqTimer = setTimeout(runDjSeqStep, (60 / (d.bpm * (previewRemix ? 1.06 : 1))) / 4 * 1000); }
   function initSoundSelect() {
     const sel = document.getElementById('soundTrackSelect'); sel.innerHTML = '';
     ALL_TRACKS.forEach((t, i) => { const op = document.createElement('option'); op.value = i; op.textContent = t.name; sel.appendChild(op); });
@@ -869,67 +748,22 @@
   document.getElementById('soundLoopBtn').onclick = () => { previewLoop = !previewLoop; document.getElementById('soundLoopBtn').textContent = `LOOP: ${previewLoop ? 'ON' : 'OFF'}`; };
   document.getElementById('soundAllBtn').onclick = () => { previewAll = !previewAll; document.getElementById('soundAllBtn').textContent = `ALL REPEAT: ${previewAll ? 'ON' : 'OFF'}`; };
   document.getElementById('soundStopBtn').onclick = () => { stopSoundPreview(); document.getElementById('soundMeta').textContent = 'STOPPED'; };
-
-  document.getElementById('djCustomToggleBtn').onclick = () => {
-    useCustomBgmInGame = !useCustomBgmInGame;
-    document.getElementById('djCustomToggleBtn').textContent = `出撃BGM: ${useCustomBgmInGame ? 'カスタム' : '純正'}`;
-  };
+  document.getElementById('djCustomToggleBtn').onclick = () => { useCustomBgmInGame = !useCustomBgmInGame; document.getElementById('djCustomToggleBtn').textContent = `出撃BGM: ${useCustomBgmInGame ? 'カスタム' : '純正'}`; };
   document.querySelectorAll('.mute-btn').forEach(btn => { btn.onclick = () => { const p = btn.dataset.part; djMutes[p] = !djMutes[p]; btn.classList.toggle('muted', djMutes[p]); }; });
-  document.getElementById('djBpm').oninput = e => { const v = Number(e.target.value); document.getElementById('djBpmVal').textContent = v; const tr = getSelectedDjTrack(); const cur = getDjEffective(tr); cur.bpm = v; customMap[tr.id] = cur; };
-  document.getElementById('djTapBtn').onclick = () => {
-    const now = performance.now(); tapTimes = tapTimes.filter(t => now - t < 2000); tapTimes.push(now);
-    if (tapTimes.length >= 2) {
-      const avg = (tapTimes[tapTimes.length - 1] - tapTimes[0]) / (tapTimes.length - 1);
-      const bpm = Math.max(100, Math.min(195, Math.round(60000 / avg)));
-      const tr = getSelectedDjTrack(); const cur = getDjEffective(tr); cur.bpm = bpm; customMap[tr.id] = cur;
-      document.getElementById('djBpm').value = bpm; document.getElementById('djBpmVal').textContent = bpm;
-    }
-  };
-  document.getElementById('djKey').oninput = e => { const v = Number(e.target.value); document.getElementById('djKeyVal').textContent = v.toFixed(2); const tr = getSelectedDjTrack(); const cur = getDjEffective(tr); cur.keyShift = v; customMap[tr.id] = cur; };
-  document.getElementById('djFilter').oninput = e => {
-    const v = Number(e.target.value); document.getElementById('djFilterVal').textContent = v >= 11500 ? 'MAX' : `${v}Hz`;
-    if (masterFilter && audioCtx) masterFilter.frequency.setTargetAtTime(v, audioCtx.currentTime, 0.02);
-  };
-  document.getElementById('djSynth').onchange = e => { const tr = getSelectedDjTrack(); const cur = getDjEffective(tr); cur.synth = e.target.value; customMap[tr.id] = cur; };
-  document.getElementById('djUndoBtn').onclick = () => {
-    if (!djUndoStack.length) return;
-    const item = djUndoStack.pop(); const tr = getTrackById(item.id);
-    djRedoStack.push({ id: item.id, snap: JSON.stringify(getDjEffective(tr)) });
-    customMap[item.id] = JSON.parse(item.snap); renderDjStudio();
-  };
-  document.getElementById('djRedoBtn').onclick = () => {
-    if (!djRedoStack.length) return;
-    const item = djRedoStack.pop(); const tr = getTrackById(item.id);
-    djUndoStack.push({ id: item.id, snap: JSON.stringify(getDjEffective(tr)) });
-    customMap[item.id] = JSON.parse(item.snap); renderDjStudio();
-  };
-  document.getElementById('djClearBtn').onclick = () => {
-    const tr = getSelectedDjTrack(); pushDjUndo(tr.id); const cur = getDjEffective(tr);
-    cur.drums = { kick: Array(16).fill(0), snare: Array(16).fill(0), hat: Array(16).fill(0) }; customMap[tr.id] = cur; renderDjStudio();
-  };
-  document.getElementById('djRandBtn').onclick = () => {
-    const tr = getSelectedDjTrack(); pushDjUndo(tr.id); const cur = getDjEffective(tr);
-    cur.drums = {
-      kick: Array.from({ length: 16 }, (_, i) => (i % 4 === 0 ? 1 : (Math.random() < 0.25 ? 1 : 0))),
-      snare: Array.from({ length: 16 }, (_, i) => (i % 8 === 4 ? 1 : (Math.random() < 0.16 ? 1 : 0))),
-      hat: Array.from({ length: 16 }, () => (Math.random() < 0.72 ? 1 : 0))
-    };
-    cur.bassDeg = Array.from({ length: 8 }, (_, i) => (i % 2 === 0 ? 1 + Math.floor(Math.random() * 4) : (Math.random() < 0.75 ? Math.floor(Math.random() * DEG_MUL.length) : 0)));
-    cur.arpDeg = Array.from({ length: 8 }, () => Math.floor(Math.random() * DEG_MUL.length));
-    customMap[tr.id] = cur; renderDjStudio();
-  };
+  document.getElementById('djBpm').oninput = e => { const v = Number(e.target.value); document.getElementById('djBpmVal').textContent = v; const tr = getSelectedDjTrack(), cur = getDjEffective(tr); cur.bpm = v; customMap[tr.id] = cur; };
+  document.getElementById('djTapBtn').onclick = () => { const now = performance.now(); tapTimes = tapTimes.filter(t => now - t < 2000); tapTimes.push(now); if (tapTimes.length >= 2) { const bpm = Math.max(100, Math.min(195, Math.round(60000 / ((tapTimes[tapTimes.length - 1] - tapTimes[0]) / (tapTimes.length - 1))))); const tr = getSelectedDjTrack(), cur = getDjEffective(tr); cur.bpm = bpm; customMap[tr.id] = cur; document.getElementById('djBpm').value = bpm; document.getElementById('djBpmVal').textContent = bpm; } };
+  document.getElementById('djKey').oninput = e => { const v = Number(e.target.value); document.getElementById('djKeyVal').textContent = v.toFixed(2); const tr = getSelectedDjTrack(), cur = getDjEffective(tr); cur.keyShift = v; customMap[tr.id] = cur; };
+  document.getElementById('djFilter').oninput = e => { const v = Number(e.target.value); document.getElementById('djFilterVal').textContent = v >= 11500 ? 'MAX' : `${v}Hz`; if (masterFilter && audioCtx) masterFilter.frequency.setTargetAtTime(v, audioCtx.currentTime, 0.02); };
+  document.getElementById('djSynth').onchange = e => { const tr = getSelectedDjTrack(), cur = getDjEffective(tr); cur.synth = e.target.value; customMap[tr.id] = cur; };
+  document.getElementById('djUndoBtn').onclick = () => { if (!djUndoStack.length) return; const item = djUndoStack.pop(), tr = getTrackById(item.id); djRedoStack.push({ id: item.id, snap: JSON.stringify(getDjEffective(tr)) }); customMap[item.id] = JSON.parse(item.snap); renderDjStudio(); };
+  document.getElementById('djRedoBtn').onclick = () => { if (!djRedoStack.length) return; const item = djRedoStack.pop(), tr = getTrackById(item.id); djUndoStack.push({ id: item.id, snap: JSON.stringify(getDjEffective(tr)) }); customMap[item.id] = JSON.parse(item.snap); renderDjStudio(); };
+  document.getElementById('djClearBtn').onclick = () => { const tr = getSelectedDjTrack(); pushDjUndo(tr.id); const cur = getDjEffective(tr); cur.drums = { kick: Array(16).fill(0), snare: Array(16).fill(0), hat: Array(16).fill(0) }; customMap[tr.id] = cur; renderDjStudio(); };
+  document.getElementById('djRandBtn').onclick = () => { const tr = getSelectedDjTrack(); pushDjUndo(tr.id); const cur = getDjEffective(tr); cur.drums = { kick: Array.from({ length: 16 }, (_, i) => (i % 4 === 0 ? 1 : (Math.random() < 0.25 ? 1 : 0))), snare: Array.from({ length: 16 }, (_, i) => (i % 8 === 4 ? 1 : (Math.random() < 0.16 ? 1 : 0))), hat: Array.from({ length: 16 }, () => (Math.random() < 0.72 ? 1 : 0)) }; cur.bassDeg = Array.from({ length: 8 }, (_, i) => (i % 2 === 0 ? 1 + Math.floor(Math.random() * 4) : (Math.random() < 0.75 ? Math.floor(Math.random() * DEG_MUL.length) : 0))); cur.arpDeg = Array.from({ length: 8 }, () => Math.floor(Math.random() * DEG_MUL.length)); customMap[tr.id] = cur; renderDjStudio(); };
   document.getElementById('djPlaySeqBtn').onclick = () => { initAudio(); stopSoundPreview(); djSeqActive = true; djSeqStep = 0; runDjSeqStep(); };
   document.getElementById('djSaveBtn').onclick = () => { saveCustomMap(); document.getElementById('soundMeta').textContent = 'DJ CUSTOM SAVED'; };
   document.getElementById('djResetBtn').onclick = () => { const tr = getSelectedDjTrack(); delete customMap[tr.id]; saveCustomMap(); renderDjStudio(); document.getElementById('soundMeta').textContent = 'RESET TO DEFAULT'; };
   document.getElementById('djExportBtn').onclick = () => { const tr = getSelectedDjTrack(); document.getElementById('djJsonBox').value = JSON.stringify({ id: tr.id, ...getDjEffective(tr) }); };
-  document.getElementById('djImportBtn').onclick = () => {
-    try {
-      const d = JSON.parse(document.getElementById('djJsonBox').value);
-      const id = d.id || getSelectedDjTrack().id;
-      customMap[id] = { bpm: d.bpm, keyShift: d.keyShift, synth: d.synth, drums: d.drums, bassDeg: d.bassDeg, arpDeg: d.arpDeg };
-      saveCustomMap(); renderDjStudio(); document.getElementById('soundMeta').textContent = 'JSON IMPORTED';
-    } catch { document.getElementById('soundMeta').textContent = 'JSON ERROR'; }
-  };
+  document.getElementById('djImportBtn').onclick = () => { try { const d = JSON.parse(document.getElementById('djJsonBox').value), id = d.id || getSelectedDjTrack().id; customMap[id] = { bpm: d.bpm, keyShift: d.keyShift, synth: d.synth, drums: d.drums, bassDeg: d.bassDeg, arpDeg: d.arpDeg }; saveCustomMap(); renderDjStudio(); document.getElementById('soundMeta').textContent = 'JSON IMPORTED'; } catch { document.getElementById('soundMeta').textContent = 'JSON ERROR'; } };
   document.getElementById('padNoiseBtn').onclick = () => { initAudio(); seLowFieldNoise(); };
   document.getElementById('padCountBtn').onclick = () => { initAudio(); [0,1,2,3].forEach(i => setTimeout(() => seHiHatTick(i === 3), i * 160)); };
   document.getElementById('padKoBtn').onclick = () => { initAudio(); seCriticalFinish(); };
@@ -937,29 +771,10 @@
   function playHardEditionBonus() {
     initAudio(); stopSoundPreview(); hardEditionActive = true;
     const metaEl = document.getElementById('soundMeta'), queue = [];
-    SURVIVAL_ORDER.forEach((id, i) => {
-      const tr = getTrackById(id);
-      queue.push({ tr, remix: false, label: `STG ${i + 1}/7 ${tr.name} [第1形態]` });
-      queue.push({ tr, remix: true,  label: `STG ${i + 1}/7 ${tr.name} [第2形態 REMIX]` });
-    });
+    SURVIVAL_ORDER.forEach((id, i) => { const tr = getTrackById(id); queue.push({ tr, remix: false, label: `STG ${i + 1}/7 ${tr.name} [第1形態]` }); queue.push({ tr, remix: true, label: `STG ${i + 1}/7 ${tr.name} [第2形態 REMIX]` }); });
     const waitMs = ms => new Promise(res => { if (!hardEditionActive) return res(); const id = setTimeout(res, ms); hardEditionTimers.push(id); });
-    const playTrackSteps = (tr, remix, label, bars = 2) => new Promise(res => {
-      let st = 0; const totalSteps = bars * 16, stepMs = (60 / (tr.bpm * (remix ? 1.06 : 1))) / 4 * 1000;
-      metaEl.textContent = `HARD EDITION // ${label}`;
-      const tick = () => { if (!hardEditionActive) return res(); scheduleBgmStep(tr, remix, st++, 0, null); if (st >= totalSteps) return res(); const id = setTimeout(tick, stepMs); hardEditionTimers.push(id); };
-      tick();
-    });
-    const playEndingLoops = (remix, loops, label) => new Promise(res => {
-      let lp = 0, st = 0;
-      const tick = () => {
-        if (!hardEditionActive) return res();
-        metaEl.textContent = `HARD EDITION // ${label} (${lp + 1}/${loops})`;
-        scheduleEndingStep(st++, remix, 0);
-        if (st >= ENDING_MELODY.length) { st = 0; lp++; if (lp >= loops) return res(); }
-        const id = setTimeout(tick, 240); hardEditionTimers.push(id);
-      };
-      tick();
-    });
+    const playTrackSteps = (tr, remix, label, bars = 2) => new Promise(res => { let st = 0; const totalSteps = bars * 16, stepMs = (60 / (tr.bpm * (remix ? 1.06 : 1))) / 4 * 1000; metaEl.textContent = `HARD EDITION // ${label}`; const tick = () => { if (!hardEditionActive) return res(); scheduleBgmStep(tr, remix, st++, 0, null); if (st >= totalSteps) return res(); const id = setTimeout(tick, stepMs); hardEditionTimers.push(id); }; tick(); });
+    const playEndingLoops = (remix, loops, label) => new Promise(res => { let lp = 0, st = 0; const tick = () => { if (!hardEditionActive) return res(); metaEl.textContent = `HARD EDITION // ${label} (${lp + 1}/${loops})`; scheduleEndingStep(st++, remix, 0); if (st >= ENDING_MELODY.length) { st = 0; lp++; if (lp >= loops) return res(); } const id = setTimeout(tick, 240); hardEditionTimers.push(id); }; tick(); });
     (async () => {
       metaEl.textContent = 'HARD EDITION // 低音ノイズ → Battle Dimension'; seLowFieldNoise(); await waitMs(1000);
       if (!hardEditionActive) return; seStandbyReady(); metaEl.textContent = 'HARD EDITION // ready?'; await waitMs(900);
@@ -980,8 +795,7 @@
         const tick = () => { scheduleEndingStep(previewStep++, false, 0); if (previewStep >= ENDING_MELODY.length) { if (previewAll) { sel.value = '0'; updateSoundMeta(); playSelectedPreview(); return; } if (!previewLoop) { stopSoundPreview(); return; } previewStep = 0; } nextTime += 0.24; previewTimer = setTimeout(tick, Math.max(10, (nextTime - audioCtx.currentTime) * 1000)); };
         previewTimer = setTimeout(tick, 0); return;
       }
-      const idx = Number(v) || 0, tr = ALL_TRACKS[idx] || ALL_TRACKS[0], nextTr = ALL_TRACKS[(idx + 1) % ALL_TRACKS.length];
-      const stepSec = (60 / (tr.bpm * (previewRemix ? 1.06 : 1))) / 4;
+      const idx = Number(v) || 0, tr = ALL_TRACKS[idx] || ALL_TRACKS[0], nextTr = ALL_TRACKS[(idx + 1) % ALL_TRACKS.length], stepSec = (60 / (tr.bpm * (previewRemix ? 1.06 : 1))) / 4;
       const tick = () => { scheduleBgmStep(tr, previewRemix, previewStep++, 0, previewAll ? nextTr : null); if (previewStep >= 128) { if (previewAll) { const n = idx + 1; sel.value = n < ALL_TRACKS.length ? String(n) : 'ending'; updateSoundMeta(); playSelectedPreview(); return; } if (!previewLoop) { stopSoundPreview(); return; } previewStep = 0; } nextTime += stepSec; previewTimer = setTimeout(tick, Math.max(10, (nextTime - audioCtx.currentTime) * 1000)); };
       previewTimer = setTimeout(tick, 0);
     };
@@ -989,7 +803,6 @@
   }
   document.getElementById('soundPlayBtn').onclick = playSelectedPreview;
 
-  // --- Canvas & Yoke Cockpit ---
   const canvas = document.getElementById('game'), ctx = canvas.getContext('2d');
   let W = 0, H = 0, DPR = 1, oppY = 0, hitY = 0, padZoneTop = 0, padZoneBot = 0;
   function resize() { DPR = Math.min(window.devicePixelRatio || 1, 1.5); const r = canvas.parentElement.getBoundingClientRect(); W = r.width; H = r.height; canvas.width = W * DPR; canvas.height = H * DPR; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); oppY = H * 0.23; hitY = H * 0.67; padZoneTop = H * 0.72; padZoneBot = H * 0.94; }
@@ -1015,20 +828,16 @@
   const slotToEquip = s => leftHanded ? 2 - s : s;
 
   function makeBall(id, x, y, speedMult = 1) {
-    return { id, x, y, dir: 1, speed: PULSE_SPEC.normal.speed * speedMult, atk: PULSE_SPEC.normal.atk, type: 'normal', chargeReq: false, curve: 0, sAmp: 0, sFreq: 3.2, sPhase: 0, caught: false, catchGrade: 'good', trail: [] };
+    return { id, x, y, dir: 1, speed: PULSE_SPEC.normal.speed * speedMult, atk: PULSE_SPEC.normal.atk, type: 'normal', chargeReq: false, waveLv: 0, waveLockX: x, curve: 0, sAmp: 0, sFreq: 3.2, sPhase: 0, caught: false, catchGrade: 'good', trail: [] };
   }
   function resetBalls() {
     const twoBalls = isRemixActive();
-    balls = twoBalls
-      ? [makeBall(0, 0.35, 0.22, 1.0), makeBall(1, 0.65, 0.04, 0.96)]
-      : [makeBall(0, 0.50, 0.14, 1.0)];
+    balls = twoBalls ? [makeBall(0, 0.35, 0.22, 1.0), makeBall(1, 0.65, 0.04, 0.96)] : [makeBall(0, 0.50, 0.14, 1.0)];
   }
   function assignRandomSWave(b) {
     const isLarge = Math.random() < 0.52;
-    b.curve = 100;
-    b.sAmp = isLarge ? (0.20 + Math.random() * 0.14) : (0.06 + Math.random() * 0.07);
-    b.sFreq = (isLarge ? 2.6 : 4.2) + Math.random() * 2.2;
-    b.sPhase = Math.random() * Math.PI * 2;
+    b.curve = 100; b.sAmp = isLarge ? (0.20 + Math.random() * 0.14) : (0.06 + Math.random() * 0.07);
+    b.sFreq = (isLarge ? 2.6 : 4.2) + Math.random() * 2.2; b.sPhase = Math.random() * Math.PI * 2;
   }
   function spawnSparks(x, y, col, n = 14) { for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, sp = 80 + Math.random() * 220; sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.25 + Math.random() * 0.3, col, r: 2 + Math.random() * 3 }); } }
   function updateHud() {
@@ -1069,8 +878,7 @@
     if (gameMode !== 'survival' || currentStageNum === 1) playerHp = PLAYER_MAX_HP;
     survivalPhase = 1; enemyHp = ENEMY_MAX_HP; rallyCount = 0; bgmTimer = 0; bgmStep = 0;
     const prof = ENEMY_PROFILES[selectedTrack.id] || ENEMY_PROFILES.blitz;
-    playerEquip = createEquipState(false, 1.0);
-    enemyEquip = createEquipState(true, prof.weightScale);
+    playerEquip = createEquipState(false, 1.0); enemyEquip = createEquipState(true, prof.weightScale);
     enemyChargeTimer = 0; enemyPendingBall = null; enemyChargeTargetEquip = 1;
     endingActive = false; endingTimer = 0; endingStep = 0; endingLoops = 0; held = [false, false, false]; chargeTime = [0, 0, 0]; activePointer = null; hitStop = 0; standbyNotified = false;
     waveBeams = []; sparks = []; koSeq = null; enemyTilt = 0; enemyHitFlash = 0; resetBalls(); updateHud();
@@ -1112,10 +920,24 @@
   function startKoCinematic(win, lastBall) {
     if (matchEnded) return; matchEnded = true; countdownActive = false; held = [false, false, false]; activePointer = null;
     const isCritical = !!(win && lastBall && lastBall.type === 'wave');
+    const koLv = lastBall ? (lastBall.waveLv || 2) : 2;
     if (isCritical) seCriticalFinish(); else seKoBoom();
     if (win) applyModeUnlockOnWin();
-    const shards = Array.from({ length: isCritical ? 40 : 24 }, () => { const a = Math.random() * Math.PI * 2, sp = (isCritical ? 120 : 60) + Math.random() * 240; return { x: 0, y: 0, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 12, sz: 4 + Math.random() * 10, col: isCritical ? (Math.random() < 0.5 ? '#ffd54f' : '#ffffff') : (win ? selectedTrack.theme : '#ff2a85') }; });
-    koSeq = { timer: 0, duration: isCritical ? 2.0 : 1.5, win, isCritical, shards }; topControls.style.display = 'none';
+    const palette = isCritical ? ['#ffffff', '#ffd54f', '#ff2a85', '#ff9100'] : (win ? [selectedTrack.theme, '#ffd54f', '#ff2a85'] : ['#ff2a85', '#ff1744', '#64748b']);
+    const shards = Array.from({ length: isCritical ? 48 : 26 }, (_, i) => {
+      const a = (Math.PI * 2 * i) / (isCritical ? 48 : 26) + (Math.random() - 0.5) * 0.35;
+      const sp = (isCritical ? 140 : 65) + Math.random() * (isCritical ? 290 : 210);
+      const layer = i % 3; // 0: core, 1: gold shell, 2: attack remnant
+      return {
+        x: 0, y: 0, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+        rot: Math.random() * 6, vr: (Math.random() - 0.5) * 14,
+        sz: isCritical ? (layer === 0 ? 5 : 6 + Math.random() * 9) : (4 + Math.random() * 8),
+        col: isCritical ? (layer === 0 ? '#ffffff' : (layer === 1 ? '#ffd54f' : '#ff2a85')) : palette[i % palette.length],
+        layer
+      };
+    });
+    koSeq = { timer: 0, duration: isCritical ? 2.15 : 1.5, win, isCritical, koLv, shards };
+    topControls.style.display = 'none';
   }
   function afterKoSequence(koInfo) {
     const { win, isCritical } = koInfo, token = matchToken;
@@ -1168,59 +990,40 @@
     return bestIdx;
   }
   const getCaughtBall = () => balls.find(b => b.caught) || null;
-  function evalWaveCharge(tSec, catchGrade = 'good', alreadyReady = false) {
-    return evalSharedCharge(tSec, catchGrade, alreadyReady, playerEquip.weightScale);
-  }
+  function evalWaveCharge(tSec, catchGrade = 'good', alreadyReady = false) { return evalSharedCharge(tSec, catchGrade, alreadyReady, playerEquip.weightScale); }
   function triggerChargeBurst(b) {
     if (matchEnded) return; b.caught = false; held = [false, false, false]; activePointer = null; standbyNotified = false; playerEquip.superGauge = 0;
     seBurst(); spawnSparks(W * 0.5, hitY, '#ff2a85', 26);
     if (applyDamage('player', BURST_DMG, 'BURST', '#ff2a85', 14, 0.08, b)) return;
-    Object.assign(b, { dir: -1, y: 0.90, x: 0.5, type: 'normal', speed: PULSE_SPEC.normal.speed * 0.9, atk: PULSE_SPEC.normal.atk, chargeReq: false, curve: 0, sAmp: 0, caught: false, catchGrade: 'good', trail: [] });
+    Object.assign(b, { dir: -1, y: 0.90, x: 0.5, type: 'normal', speed: PULSE_SPEC.normal.speed * 0.9, atk: PULSE_SPEC.normal.atk, chargeReq: false, waveLv: 0, curve: 0, sAmp: 0, caught: false, catchGrade: 'good', trail: [] });
     updateHud();
   }
   function launchBall(b, equipIdx, waveEval = null) {
     if (matchEnded) return; rallyCount++; b.caught = false; b.trail = []; standbyNotified = false;
-    const incomingType = b.type;
-    const incomingSpec = PULSE_SPEC[incomingType] || PULSE_SPEC.normal;
-    const chipDmg = calcWaveChipDamage(b);
-    const grade = b.catchGrade || evaluateJudgeLine(b).grade;
-    const jb = getJudgeBounds();
-    const outX = 0.25 + equipIdx * 0.25;
+    const incomingType = b.type, incomingSpec = PULSE_SPEC[incomingType] || PULSE_SPEC.normal, chipDmg = calcWaveChipDamage(b);
+    const grade = b.catchGrade || evaluateJudgeLine(b).grade, jb = getJudgeBounds(), outX = 0.25 + equipIdx * 0.25;
     const res = resolveSharedEquipShot(playerEquip, equipIdx, grade, playerHp, PLAYER_MAX_HP, rallyCount, waveEval, 1.0);
 
     if (equipIdx === 0) {
       const healAmt = Math.max(4, Math.round(res.heal * (incomingSpec.missDmg / PULSE_SPEC.normal.missDmg)));
       playerHp = Math.min(PLAYER_MAX_HP, playerHp + healAmt);
-      assignRandomSWave(b);
+      assignRandomSWave(b); seReflectGuard();
       const ampTag = b.sAmp >= 0.18 ? 'L-WAVE' : 'S-WAVE';
-      seReflectGuard();
-      if (chipDmg > 0) {
-        if (applyDamage('player', chipDmg, 'WAVE CHIP', PULSE_COLORS.wave, 7, 0.03, b)) return;
-        setJudge(`${grade === 'just' ? 'JUST' : 'GOOD'} GUARD ${ampTag} +${healAmt} (CHIP -${chipDmg})`, PULSE_COLORS.guard, PULSE_COLORS.guard, 5, 0.02);
-      } else {
-        setJudge(`${grade === 'just' ? 'JUST' : 'GOOD'} GUARD ${ampTag} +${healAmt}`, PULSE_COLORS.guard, PULSE_COLORS.guard, 5, 0.02);
-      }
+      if (chipDmg > 0) { if (applyDamage('player', chipDmg, 'WAVE CHIP', PULSE_COLORS.wave, 7, 0.03, b)) return; setJudge(`${grade === 'just' ? 'JUST' : 'GOOD'} GUARD ${ampTag} +${healAmt} (CHIP -${chipDmg})`, PULSE_COLORS.guard, PULSE_COLORS.guard, 5, 0.02); }
+      else setJudge(`${grade === 'just' ? 'JUST' : 'GOOD'} GUARD ${ampTag} +${healAmt}`, PULSE_COLORS.guard, PULSE_COLORS.guard, 5, 0.02);
     } else if (res.isWave) {
       seChargeShot();
       waveBeams.push({ x1: W * 0.5, y1: hitY, x2: W * enemyX, y2: oppY, life: 0.42, maxLife: 0.42, col: res.lv >= 3 ? '#ffffff' : PULSE_COLORS.wave, width: 20 + res.lv * 10 });
       spawnSparks(W * 0.5, hitY, PULSE_COLORS.wave, 18 + res.lv * 8);
-      if (chipDmg > 0) {
-        if (applyDamage('player', chipDmg, 'WAVE CHIP', PULSE_COLORS.wave, 7, 0.03, b)) return;
-        setJudge(`${waveEval ? waveEval.tier : 'WAVE'} (${res.atk}) CHIP -${chipDmg}`, PULSE_COLORS.wave, PULSE_COLORS.wave, 7 + res.lv * 2, 0.03);
-      } else {
-        setJudge(`${waveEval ? waveEval.tier : 'WAVE'} (${res.atk})`, PULSE_COLORS.wave, PULSE_COLORS.wave, 7 + res.lv * 2, 0.03);
-      }
+      if (chipDmg > 0) { if (applyDamage('player', chipDmg, 'WAVE CHIP', PULSE_COLORS.wave, 7, 0.03, b)) return; setJudge(`${waveEval ? waveEval.tier : 'WAVE'} (${res.atk}) CHIP -${chipDmg}`, PULSE_COLORS.wave, PULSE_COLORS.wave, 7 + res.lv * 2, 0.03); }
+      else setJudge(`${waveEval ? waveEval.tier : 'WAVE'} (${res.atk})`, PULSE_COLORS.wave, PULSE_COLORS.wave, 7 + res.lv * 2, 0.03);
     } else {
       if (equipIdx === 1 && !(waveEval && waveEval.ok)) seFallback();
       seNormalShot();
-      if (chipDmg > 0) {
-        if (applyDamage('player', chipDmg, 'WAVE CHIP', PULSE_COLORS.wave, 7, 0.03, b)) return;
-        setJudge(`${grade === 'just' ? 'JUST' : 'GOOD'} ATTACK (${res.atk}) CHIP -${chipDmg}`, PULSE_COLORS.normal);
-      } else {
-        setJudge(`${grade === 'just' ? 'JUST' : 'GOOD'} ATTACK (${res.atk})`, PULSE_COLORS.normal);
-      }
+      if (chipDmg > 0) { if (applyDamage('player', chipDmg, 'WAVE CHIP', PULSE_COLORS.wave, 7, 0.03, b)) return; setJudge(`${grade === 'just' ? 'JUST' : 'GOOD'} ATTACK (${res.atk}) CHIP -${chipDmg}`, PULSE_COLORS.normal); }
+      else setJudge(`${grade === 'just' ? 'JUST' : 'GOOD'} ATTACK (${res.atk})`, PULSE_COLORS.normal);
     }
-    Object.assign(b, { dir: -1, y: Math.min(0.84, Math.max(jb.judgeY, b.y)), type: res.type, speed: res.speed, atk: res.atk, chargeReq: res.chargeReq, curve: equipIdx === 0 ? b.curve : 0, x: outX, catchGrade: 'good' });
+    Object.assign(b, { dir: -1, y: Math.min(0.84, Math.max(jb.judgeY, b.y)), type: res.type, speed: res.speed, atk: res.atk, chargeReq: res.chargeReq, waveLv: res.isWave ? Math.max(2, res.lv) : 0, curve: equipIdx === 0 ? b.curve : 0, x: outX, catchGrade: 'good' });
     peerNet.send({ type: 'rally_sync', seq: ++peerNet.seq, ballIdx: b.id || 0, x: outX, ballType: res.type, speed: res.speed, atk: res.atk, chargeReq: res.chargeReq });
     updateHud();
   }
@@ -1254,86 +1057,29 @@
   }
   canvas.addEventListener('pointerup', releasePtr); canvas.addEventListener('pointercancel', releasePtr);
 
-  // =========================================================================
-  // 敵AI：共通装備レスポンス＋ボス三銃士／MAXチャージ限定／チート威力差別化
-  // =========================================================================
   function beginEnemyCharge(b) {
-    const prof = ENEMY_PROFILES[selectedTrack.id] || ENEMY_PROFILES.blitz;
-    const roll = Math.random();
-    if (b.type === 'guard' && roll < selectedTrack.aiSkill * (prof.guardChance + 0.25)) {
-      enemyChargeTargetEquip = 0;
-    } else if (prof.maxChargeOnly || roll < selectedTrack.aiSkill * prof.chargeChance) {
-      enemyChargeTargetEquip = 1;
-    } else {
-      enemyChargeTargetEquip = 2;
-    }
-    enemyPendingBall = b;
-    enemyChargeTimer = 0;
-    enemyEquip.charging = true;
-    enemyEquip.chargeTime = 0;
-    enemyEquip.maxReady = false;
+    const prof = ENEMY_PROFILES[selectedTrack.id] || ENEMY_PROFILES.blitz, roll = Math.random();
+    if (b.type === 'guard' && roll < selectedTrack.aiSkill * (prof.guardChance + 0.25)) enemyChargeTargetEquip = 0;
+    else if (prof.maxChargeOnly || roll < selectedTrack.aiSkill * prof.chargeChance) enemyChargeTargetEquip = 1;
+    else enemyChargeTargetEquip = 2;
+    enemyPendingBall = b; enemyChargeTimer = 0; enemyEquip.charging = true; enemyEquip.chargeTime = 0; enemyEquip.maxReady = false;
   }
-
   function releaseEnemyCharge() {
-    const b = enemyPendingBall;
-    if (!b) return;
+    const b = enemyPendingBall; if (!b) return;
     const prof = ENEMY_PROFILES[selectedTrack.id] || ENEMY_PROFILES.blitz;
-    const phaseMult = survivalPhase === 2 ? 1.22 : 1.0;
-    const atkMult = prof.atkMult * phaseMult;
-    const speedMult = prof.speedMult * (survivalPhase === 2 ? 1.08 : 1.0);
+    const phaseMult = survivalPhase === 2 ? 1.22 : 1.0, atkMult = prof.atkMult * phaseMult, speedMult = prof.speedMult * (survivalPhase === 2 ? 1.06 : 1.0);
     const grade = Math.random() < selectedTrack.aiSkill ? 'just' : 'good';
-
-    let equipIdx = enemyChargeTargetEquip;
-    let chargeEval = evalSharedCharge(enemyEquip.chargeTime, grade, enemyEquip.maxReady, enemyEquip.weightScale);
-
-    if (equipIdx === 1 && prof.maxChargeOnly && !chargeEval.isMax) {
-      enemyEquip.chargeTime = CHARGE_STAGE1_SEC * enemyEquip.weightScale;
-      enemyEquip.maxReady = true;
-      chargeEval = evalSharedCharge(enemyEquip.chargeTime, grade, true, enemyEquip.weightScale);
-    }
-
+    let equipIdx = enemyChargeTargetEquip, chargeEval = evalSharedCharge(enemyEquip.chargeTime, grade, enemyEquip.maxReady, enemyEquip.weightScale);
+    if (equipIdx === 1 && prof.maxChargeOnly && !chargeEval.isMax) { enemyEquip.chargeTime = CHARGE_STAGE1_SEC * enemyEquip.weightScale; enemyEquip.maxReady = true; chargeEval = evalSharedCharge(enemyEquip.chargeTime, grade, true, enemyEquip.weightScale); }
     const res = resolveSharedEquipShot(enemyEquip, equipIdx, grade, enemyHp, ENEMY_MAX_HP, rallyCount, chargeEval, atkMult);
-    enemyPendingBall = null;
-    enemyEquip.charging = false;
-    enemyEquip.chargeTime = 0;
-    enemyEquip.maxReady = false;
-
-    rallyCount++;
-    b.trail = [];
-    if (equipIdx === 0) {
-      enemyHp = Math.min(ENEMY_MAX_HP, enemyHp + Math.max(res.heal, prof.healOnGuard || 10));
-      assignRandomSWave(b);
-      setJudge(`${selectedTrack.name} GUARD!`, PULSE_COLORS.guard);
-    } else if (res.isWave) {
-      waveBeams.push({ x1: W * enemyX, y1: oppY, x2: W * 0.5, y2: hitY, life: 0.34, maxLife: 0.34, col: prof.maxChargeOnly ? '#ff2a85' : PULSE_COLORS.wave, width: prof.maxChargeOnly ? 26 : 18 });
-      spawnSparks(W * enemyX, oppY, PULSE_COLORS.wave, 14);
-      setJudge(`${selectedTrack.name} MAX SHOT (${res.atk})`, '#ff9100');
-    } else {
-      setJudge(`${selectedTrack.name} SHOT (${res.atk})`, PULSE_COLORS.normal);
-    }
-
-    Object.assign(b, {
-      x: enemyX,
-      y: 0.09,
-      dir: 1,
-      speed: res.speed * speedMult,
-      atk: res.atk,
-      type: res.type,
-      chargeReq: res.chargeReq,
-      curve: equipIdx === 0 ? 100 : 0,
-      caught: false,
-      catchGrade: 'good'
-    });
+    enemyPendingBall = null; enemyEquip.charging = false; enemyEquip.chargeTime = 0; enemyEquip.maxReady = false; rallyCount++; b.trail = [];
+    if (equipIdx === 0) { enemyHp = Math.min(ENEMY_MAX_HP, enemyHp + Math.max(res.heal, prof.healOnGuard || 10)); assignRandomSWave(b); setJudge(`${selectedTrack.name} GUARD!`, PULSE_COLORS.guard); }
+    else if (res.isWave) { waveBeams.push({ x1: W * enemyX, y1: oppY, x2: W * 0.5, y2: hitY, life: 0.34, maxLife: 0.34, col: prof.maxChargeOnly ? '#ff2a85' : PULSE_COLORS.wave, width: prof.maxChargeOnly ? 26 : 18 }); spawnSparks(W * enemyX, oppY, PULSE_COLORS.wave, 14); setJudge(`${selectedTrack.name} MAX SHOT (${res.atk})`, '#ff9100'); }
+    else setJudge(`${selectedTrack.name} SHOT (${res.atk})`, PULSE_COLORS.normal);
+    Object.assign(b, { x: enemyX, waveLockX: enemyX, y: 0.09, dir: 1, speed: res.speed * speedMult, atk: res.atk, type: res.type, chargeReq: res.chargeReq, waveLv: res.isWave ? 2 : 0, curve: equipIdx === 0 ? 100 : 0, caught: false, catchGrade: 'good' });
     updateHud();
   }
-
-  function aiReturn(b) {
-    if (enemyPendingBall) {
-      b.dir = 1; b.y = 0.10; b.x = enemyX;
-      return;
-    }
-    beginEnemyCharge(b);
-  }
+  function aiReturn(b) { if (enemyPendingBall) { b.dir = 1; b.y = 0.10; b.x = enemyX; return; } beginEnemyCharge(b); }
 
   function drawWorldBg(dt) {
     const grad = ctx.createLinearGradient(0, 0, 0, H); grad.addColorStop(0, selectedTrack.bgTop); grad.addColorStop(1, selectedTrack.bgBot); ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
@@ -1348,26 +1094,17 @@
     const strokeCol = hitFlash > 0 ? '#ff2a85' : (survivalPhase === 2 ? '#ffd54f' : selectedTrack.theme);
     const bodyCol = hitFlash > 0 ? '#ffffff' : (survivalPhase === 2 ? '#3a0a24' : '#18243c');
     ctx.strokeStyle = strokeCol; ctx.fillStyle = bodyCol; ctx.lineWidth = 2.2;
-
     if (enemyEquip.charging) {
-      const s1 = CHARGE_STAGE1_SEC * enemyEquip.weightScale;
-      const ratio = Math.min(1, enemyEquip.chargeTime / s1);
-      ctx.strokeStyle = enemyEquip.maxReady ? '#ff2a85' : '#ffd54f';
-      ctx.lineWidth = 2.5;
+      const ratio = Math.min(1, enemyEquip.chargeTime / (CHARGE_STAGE1_SEC * enemyEquip.weightScale));
+      ctx.strokeStyle = enemyEquip.maxReady ? '#ff2a85' : '#ffd54f'; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.arc(0, 0, 32 + ratio * 10, 0, Math.PI * 2 * ratio); ctx.stroke();
     }
-
     if (role === 'remix') {
-      for (let i = -1; i <= 1; i++) {
-        const yOff = i * 11, wSpan = 34 - Math.abs(i) * 8;
-        ctx.beginPath(); ctx.moveTo(-wSpan, yOff - 5); ctx.lineTo(0, yOff + 6); ctx.lineTo(wSpan, yOff - 5); ctx.stroke();
-      }
+      for (let i = -1; i <= 1; i++) { const yOff = i * 11, wSpan = 34 - Math.abs(i) * 8; ctx.beginPath(); ctx.moveTo(-wSpan, yOff - 5); ctx.lineTo(0, yOff + 6); ctx.lineTo(wSpan, yOff - 5); ctx.stroke(); }
       ctx.beginPath(); ctx.arc(0, 0, 17, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.strokeStyle = '#38bdf8'; ctx.beginPath(); ctx.moveTo(-10, -10); ctx.lineTo(10, 10); ctx.moveTo(10, -10); ctx.lineTo(-10, 10); ctx.stroke();
     } else if (role === 'truecore') {
       ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.strokeStyle = '#ffd54f'; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.arc(0, 0, 18, frameTs * 0.003, frameTs * 0.003 + Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
-      ctx.fillStyle = '#ff2a85'; ctx.beginPath(); ctx.moveTo(0, -12); ctx.lineTo(11, 0); ctx.lineTo(0, 12); ctx.lineTo(-11, 0); ctx.closePath(); ctx.fill();
     } else if (role === 'trio') {
       ctx.beginPath();
       if (selectedTrack.emblem === '甲') { ctx.moveTo(-32, -14); ctx.lineTo(32, -14); ctx.lineTo(24, 18); ctx.lineTo(-24, 18); }
@@ -1376,13 +1113,22 @@
       ctx.closePath(); ctx.fill(); ctx.stroke();
     } else {
       ctx.beginPath(); ctx.moveTo(0, -22); ctx.lineTo(28, -6); ctx.lineTo(14, 18); ctx.lineTo(0, 12); ctx.lineTo(-14, 18); ctx.lineTo(-28, -6); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = survivalPhase === 2 ? '#ff2a85' : '#00e5ff'; ctx.fillRect(-10, -8, 20, 6);
     }
-
-    if (selectedTrack.emblem) {
-      ctx.fillStyle = '#ffffff'; ctx.font = '900 12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(selectedTrack.emblem, 0, 1);
-    }
+    if (selectedTrack.emblem) { ctx.fillStyle = '#ffffff'; ctx.font = '900 12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(selectedTrack.emblem, 0, 1); }
+    ctx.restore();
+  }
+  function drawWavePulse(bx, by, dir, lv = 2, ts = 0) {
+    const coreR = 10.5 + lv * 1.4, shellR = 18 + lv * 3.5, pulse = 1 + Math.sin(ts * 0.03) * 0.12;
+    ctx.save(); ctx.translate(bx, by);
+    const tailLen = (34 + lv * 11) * (dir === -1 ? 1 : -1);
+    const grad = ctx.createLinearGradient(0, 0, 0, tailLen);
+    grad.addColorStop(0, '#ffffff'); grad.addColorStop(0.4, PULSE_COLORS.wave); grad.addColorStop(1, 'rgba(255,42,133,0)');
+    ctx.strokeStyle = grad; ctx.lineWidth = coreR * 1.25; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, tailLen); ctx.stroke();
+    ctx.strokeStyle = lv >= 3 ? '#ffffff' : PULSE_COLORS.wave; ctx.lineWidth = 2.4; ctx.setLineDash([7, 5]);
+    ctx.beginPath(); ctx.arc(0, 0, shellR * pulse, ts * 0.012, ts * 0.012 + Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = PULSE_COLORS.normal; ctx.beginPath(); ctx.arc(0, 0, coreR + 3.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff8dc'; ctx.beginPath(); ctx.arc(0, 0, coreR * 0.72, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
   function drawCockpitFrame() {
@@ -1400,8 +1146,7 @@
   function drawForceAura(cx, cy, tSec, ts) {
     const inStage2 = tSec >= CHARGE_STAGE1_SEC, p1 = Math.min(1, tSec / CHARGE_STAGE1_SEC), p2 = inStage2 ? Math.min(1, (tSec - CHARGE_STAGE1_SEC) / CHARGE_STAGE2_SEC) : 0;
     const danger = inStage2 && p2 > 0.75, baseCol = danger ? '#ff2a85' : (inStage2 ? '#ffd54f' : '#38bdf8'), pulse = 1 + Math.sin(ts * (danger ? 0.045 : 0.018)) * 0.12;
-    ctx.save(); const rOut = (34 + (inStage2 ? 26 * p2 : 12 * p1)) * pulse;
-    const rg = ctx.createRadialGradient(cx, cy, 4, cx, cy, rOut);
+    ctx.save(); const rOut = (34 + (inStage2 ? 26 * p2 : 12 * p1)) * pulse, rg = ctx.createRadialGradient(cx, cy, 4, cx, cy, rOut);
     rg.addColorStop(0, baseCol); rg.addColorStop(0.55, danger ? 'rgba(255,42,133,0.32)' : (inStage2 ? 'rgba(255,213,79,0.28)' : 'rgba(56,189,248,0.22)')); rg.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(cx, cy, rOut, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = baseCol; ctx.lineWidth = inStage2 ? 2.8 : 1.8; ctx.setLineDash(inStage2 ? [10, 6] : [6, 8]);
@@ -1417,8 +1162,7 @@
       if (lv >= 3) { grad.addColorStop(0, '#ff2a85'); grad.addColorStop(1, '#ffd54f'); } else { grad.addColorStop(0, '#0284c7'); grad.addColorStop(1, '#ffd54f'); }
       ctx.fillStyle = grad; ctx.fillRect(gx, gy, gw * ratio, gh);
       ctx.strokeStyle = 'rgba(255,255,255,0.65)'; [1/3, 2/3].forEach(f => { const lx = gx + gw * f; ctx.beginPath(); ctx.moveTo(lx, gy - 3); ctx.lineTo(lx, gy + gh + 3); ctx.stroke(); });
-      ctx.fillStyle = unlocked ? '#050814' : '#e2e8f0'; ctx.font = '900 9.5px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(lvLabel, W * 0.5, gy + 12.5);
+      ctx.fillStyle = unlocked ? '#050814' : '#e2e8f0'; ctx.font = '900 9.5px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(lvLabel, W * 0.5, gy + 12.5);
       ctx.restore(); return;
     }
     const inStage2 = tSec >= CHARGE_STAGE1_SEC, p1 = Math.min(1, tSec / CHARGE_STAGE1_SEC), p2 = inStage2 ? Math.min(1, (tSec - CHARGE_STAGE1_SEC) / CHARGE_STAGE2_SEC) : 0, blink = Math.floor(frameTs / 65) % 2 === 0;
@@ -1445,9 +1189,27 @@
     const cur = koSeq; if (!cur) return;
     cur.timer += dt; const p = Math.min(1, cur.timer / cur.duration), cx = W * 0.5, cy = H * 0.44;
     ctx.save(); ctx.fillStyle = `rgba(3,5,13,${0.8 * Math.min(1, p * 2)})`; ctx.fillRect(0, 0, W, H);
-    if (p < 0.35) drawEnemyMecha(cx, cy, 1.8 - p, p * 1.4, 1);
-    else for (const s of cur.shards) { s.x += s.vx * dt; s.y += s.vy * dt; s.rot += s.vr * dt; ctx.save(); ctx.translate(cx + s.x, cy + s.y); ctx.rotate(s.rot); ctx.fillStyle = s.col; ctx.globalAlpha = Math.max(0, 1 - (p - 0.3) / 0.7); ctx.fillRect(-s.sz / 2, -s.sz / 2, s.sz, s.sz * 0.5); ctx.restore(); }
-    if (cur.isCritical) { ctx.strokeStyle = '#ffd54f'; ctx.lineWidth = Math.max(1, 12 * (1 - p)); ctx.beginPath(); ctx.arc(cx, cy, 24 + p * W * 0.72, 0, Math.PI * 2); ctx.stroke(); }
+    if (cur.isCritical && p < 0.16) {
+      drawWavePulse(cx, cy, -1, cur.koLv || 2, frameTs);
+      ctx.fillStyle = `rgba(255,248,220,${1 - p / 0.16})`;
+      ctx.fillRect(0, 0, W, H);
+    } else if (p < 0.35) {
+      drawEnemyMecha(cx, cy, 1.8 - p, p * 1.4, 1);
+    } else {
+      for (const s of cur.shards) {
+        s.x += s.vx * dt; s.y += s.vy * dt; s.rot += s.vr * dt;
+        ctx.save(); ctx.translate(cx + s.x, cy + s.y); ctx.rotate(s.rot); ctx.fillStyle = s.col; ctx.globalAlpha = Math.max(0, 1 - (p - 0.3) / 0.7);
+        if (s.layer === 1) { ctx.beginPath(); ctx.moveTo(0, -s.sz); ctx.lineTo(s.sz * 0.85, 0); ctx.lineTo(0, s.sz); ctx.lineTo(-s.sz * 0.85, 0); ctx.closePath(); ctx.fill(); }
+        else ctx.fillRect(-s.sz / 2, -s.sz / 2, s.sz, s.sz * 0.5);
+        ctx.restore();
+      }
+    }
+    if (cur.isCritical) {
+      ctx.strokeStyle = '#ffd54f'; ctx.lineWidth = Math.max(1, 12 * (1 - p));
+      ctx.beginPath(); ctx.arc(cx, cy, 24 + p * W * 0.72, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = '#ff2a85'; ctx.lineWidth = Math.max(1, 4 * (1 - p)); ctx.setLineDash([12, 8]);
+      ctx.beginPath(); ctx.arc(cx, cy, 44 + p * W * 0.45, frameTs * 0.008, frameTs * 0.008 + Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+    }
     ctx.fillStyle = cur.isCritical ? '#ffd54f' : '#fff'; ctx.font = 'italic 900 32px sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(cur.isCritical ? 'CRITICAL K.O.!!' : (cur.win ? 'K.O.!!' : 'BREAKDOWN'), cx, H * 0.22); ctx.restore();
     if (cur.timer >= cur.duration) { koSeq = null; afterKoSequence({ win: cur.win, isCritical: cur.isCritical }); }
@@ -1466,8 +1228,7 @@
     for (let i = 0; i < 3; i++) if (held[i]) chargeTime[i] += rawDt;
 
     if (!countdownActive && enemyPendingBall && dt > 0) {
-      enemyChargeTimer += dt;
-      enemyEquip.chargeTime = enemyChargeTimer;
+      enemyChargeTimer += dt; enemyEquip.chargeTime = enemyChargeTimer;
       const s1 = CHARGE_STAGE1_SEC * enemyEquip.weightScale;
       if (enemyChargeTimer >= s1) enemyEquip.maxReady = true;
       const releaseAt = enemyChargeTargetEquip === 1 ? (s1 + 0.14) : 0.24;
@@ -1487,7 +1248,10 @@
         if (b.caught || b === enemyPendingBall) continue;
         b.y += b.dir * b.speed * simDt;
         let dx = 0;
-        if (b.curve === 100) {
+        if (b.type === 'wave' && b.dir === 1) {
+          const targetX = b.waveLockX ?? b.x;
+          b.x += (targetX - b.x) * Math.min(1, simDt * 12);
+        } else if (b.curve === 100) {
           const prevSin = Math.sin((b.y - b.dir * b.speed * simDt) * Math.PI * b.sFreq + b.sPhase);
           const nextSin = Math.sin(b.y * Math.PI * b.sFreq + b.sPhase);
           dx = (nextSin - prevSin) * (b.sAmp || 0.14);
@@ -1498,7 +1262,7 @@
         if (b.dir === 1 && b.y > 1.08) {
           const missDmg = Math.max((PULSE_SPEC[b.type] || PULSE_SPEC.normal).missDmg, b.type === 'wave' ? (b.atk || 0) : 0);
           if (applyDamage('player', missDmg, 'MISS', PULSE_COLORS.normal, 10, 0.06, b)) { rafId = requestAnimationFrame(loop); return; }
-          Object.assign(b, { dir: -1, y: 0.88, type: 'normal', atk: PULSE_SPEC.normal.atk, chargeReq: false, curve: 0, sAmp: 0, catchGrade: 'good' });
+          Object.assign(b, { dir: -1, y: 0.88, type: 'normal', atk: PULSE_SPEC.normal.atk, chargeReq: false, waveLv: 0, curve: 0, sAmp: 0, catchGrade: 'good' });
         }
         if (b.dir === -1 && b.y < 0.08) {
           if (peerNet.connected) { b.dir = 1; b.y = 0.09; }
@@ -1511,8 +1275,7 @@
     drawWorldBg(rawDt * (inChargeStage2 ? 0.55 : 1.0));
     if (flash > 0.02) { ctx.fillStyle = flashCol; ctx.globalAlpha = flash * 0.16; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
     if (playerDmgFlash > 0.01) { playerDmgFlash = Math.max(0, playerDmgFlash - rawDt * 1.9); ctx.strokeStyle = LINE_COLORS.playerDmg; ctx.lineWidth = 14 * playerDmgFlash; ctx.strokeRect(0, 0, W, H); }
-    const jb = getJudgeBounds();
-    const jY = oppY + (hitY - oppY) * jb.judgeY, judgeEndY = oppY + (hitY - oppY) * jb.goodMax, dY = Math.min(H * 0.96, oppY + (hitY - oppY) * DAMAGE_LINE_Y);
+    const jb = getJudgeBounds(), jY = oppY + (hitY - oppY) * jb.judgeY, judgeEndY = oppY + (hitY - oppY) * jb.goodMax, dY = Math.min(H * 0.96, oppY + (hitY - oppY) * DAMAGE_LINE_Y);
     ctx.fillStyle = gameMode === 'survival' ? 'rgba(255,42,133,0.14)' : 'rgba(56,189,248,0.11)'; ctx.fillRect(26, jY, W - 52, Math.max(6, judgeEndY - jY));
     ctx.strokeStyle = 'rgba(255,213,79,0.28)'; ctx.strokeRect(26, jY, W - 52, Math.max(6, judgeEndY - jY));
     ctx.setLineDash([8, 6]); ctx.strokeStyle = caught ? LINE_COLORS.judgeReady : (gameMode === 'survival' ? '#ff9100' : LINE_COLORS.judge); ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(26, jY); ctx.lineTo(W - 26, jY); ctx.stroke();
@@ -1529,7 +1292,19 @@
       b.trail.forEach((t, ti) => { const ty = oppY + (hitY - oppY) * Math.max(0, Math.min(1, t.y)); ctx.fillStyle = t.col; ctx.globalAlpha = ((ti + 1) / b.trail.length) * 0.26; ctx.beginPath(); ctx.arc(W * t.x, ty, 8, 0, Math.PI * 2); ctx.fill(); });
       ctx.globalAlpha = 1;
       const by = b.caught ? hitY : oppY + (hitY - oppY) * Math.max(0, Math.min(1, b.y)), bx = b.caught ? W * 0.5 : W * b.x;
-      ctx.fillStyle = PULSE_COLORS[b.type] || PULSE_COLORS.normal; ctx.beginPath(); ctx.arc(bx, by, b.type === 'wave' ? 16 : 12, 0, Math.PI * 2); ctx.fill();
+      if (b.type === 'wave') {
+        if (b.dir === 1 && !b.caught) {
+          const lockX = W * (b.waveLockX ?? b.x);
+          ctx.save(); ctx.strokeStyle = 'rgba(255,213,79,0.28)'; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.moveTo(lockX, oppY); ctx.lineTo(lockX, jY); ctx.stroke(); ctx.setLineDash([]);
+          const prog = Math.max(0, Math.min(1, b.y / Math.max(0.01, jb.judgeY)));
+          const ringR = 14 + (1 - prog) * 34;
+          ctx.strokeStyle = b.y >= jb.judgeY ? '#ff2a85' : '#ffd54f'; ctx.lineWidth = 2.4;
+          ctx.beginPath(); ctx.arc(lockX, jY, ringR, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+        }
+        drawWavePulse(bx, by, b.dir, b.waveLv || 2, ts);
+      } else {
+        ctx.fillStyle = PULSE_COLORS[b.type] || PULSE_COLORS.normal; ctx.beginPath(); ctx.arc(bx, by, 12, 0, Math.PI * 2); ctx.fill();
+      }
       if (idx === pIdx && !b.caught) { const ev = evaluateJudgeLine(b); ctx.strokeStyle = ev.grade === 'just' ? '#ffd54f' : (ev.grade === 'good' ? '#38bdf8' : '#ff2a55'); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(bx, by, 23, 0, Math.PI * 2); ctx.stroke(); }
     });
     drawCockpitFrame();
